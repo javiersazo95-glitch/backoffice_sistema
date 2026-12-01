@@ -12,6 +12,8 @@ import CumplimientoSiiPage from '@/modules/administration/CumplimientoSiiPage';
 import PagoCaptadoresPage from '@/modules/administration/PagoCaptadoresPage';
 import SupportPage from '@/modules/support/SupportPage';
 import DashboardPage from '@/components/dashboard/DashboardPage';
+import FichaTiendaPage from '@/components/sellers/FichaTiendaPage';
+import FichaTallerPage from '@/components/workshops/FichaTallerPage';
 import SellersWorkshopsPage from '@/components/sellers/SellersWorkshopsPage';
 import PublicationTrackingPage from '@/components/tracking/PublicationTrackingPage';
 import CapturersPage from '@/components/capturers/CapturersPage';
@@ -165,6 +167,12 @@ export default function App() {
         <Route path="cumplimiento" element={<CumplimientoSiiPage />} />
       </Route>
       <Route path="/soporte/*" element={<RequireArea area="SOPORTE"><AppShell noSidebar><SupportPage /></AppShell></RequireArea>} />
+      <Route path="/confianza/ficha-tienda/:id" element={
+        <RequireArea area="MEDIACION_CONFIANZA"><AppShell noSidebar><FichaTiendaPage /></AppShell></RequireArea>
+      } />
+      <Route path="/confianza/ficha-taller/:id" element={
+        <RequireArea area="MEDIACION_CONFIANZA"><AppShell noSidebar><FichaTallerPage /></AppShell></RequireArea>
+      } />
       <Route path="/confianza/*" element={
         <RequireArea area="MEDIACION_CONFIANZA">
           <AppShell>

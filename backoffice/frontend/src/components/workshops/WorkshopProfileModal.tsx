@@ -17,6 +17,8 @@ interface WorkshopProfileModalProps {
   onClose: () => void;
   /** Pestaña de actividad con la que abre (p. ej. "reportes" desde el atajo de la tabla). */
   initialTab?: WorkshopProfileTab;
+  /** En su propia pestaña: sin fondo ni botón de cerrar. */
+  comoPagina?: boolean;
 }
 
 function priceRange(item: WorkshopDiagnostic) {
@@ -121,7 +123,7 @@ function Empty({ text }: { text: string }) {
 }
 
 /** Perfil del taller (mismo diseño que el perfil del vendedor): datos, métricas clave, documentos descargables y actividad. */
-export default function WorkshopProfileModal({ workshop, onClose, initialTab = 'reportes' }: WorkshopProfileModalProps) {
+export default function WorkshopProfileModal({ workshop, onClose, initialTab = 'reportes', comoPagina = false }: WorkshopProfileModalProps) {
   const [tab, setTab] = useState<WorkshopProfileTab>(initialTab);
   const [page, setPage] = useState(0);
   const workshopId = workshop?.id ?? 0;
@@ -192,15 +194,20 @@ export default function WorkshopProfileModal({ workshop, onClose, initialTab = '
   const pageOf = <T,>(rows: T[] | undefined) => (rows ?? []).slice(page * ACTIVITY_PAGE_SIZE, (page + 1) * ACTIVITY_PAGE_SIZE);
 
   return (
-    <div className="case-modal-backdrop seller-profile-backdrop" onClick={onClose}>
-      <div className="seller-profile-modal" onClick={(event) => event.stopPropagation()}>
-        <button className="seller-profile-close" type="button" onClick={onClose} aria-label="Cerrar">
-          <UiIcon name="close" />
-        </button>
+    <div
+      className={comoPagina ? 'seller-profile-pagina' : 'case-modal-backdrop seller-profile-backdrop'}
+      onClick={comoPagina ? undefined : onClose}
+    >
+      <div className={`seller-profile-modal${comoPagina ? ' seller-profile-modal--pagina' : ''}`} onClick={(event) => event.stopPropagation()}>
+        {comoPagina ? null : (
+          <button className="seller-profile-close" type="button" onClick={onClose} aria-label="Cerrar">
+            <UiIcon name="close" />
+          </button>
+        )}
         <div className="seller-profile-layout">
           <aside className="seller-profile-sidebar">
             <div className="seller-profile-breadcrumbs">
-              <span>Talleres</span>
+              {comoPagina ? <a href={`${import.meta.env.BASE_URL}confianza/sellers?tab=talleres`}>Talleres</a> : <span>Talleres</span>}
               <UiIcon name="arrowRight" />
               <strong>{summary.nombreNegocio}</strong>
             </div>

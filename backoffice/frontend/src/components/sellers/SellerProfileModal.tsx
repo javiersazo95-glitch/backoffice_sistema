@@ -10,7 +10,7 @@ import UiIcon from '@/components/shared/UiIcon';
 import FounderSellerName from '@/components/shared/FounderSellerName';
 import { resolveProfileImageUrl } from '@/api/client';
 import SituacionTributariaTienda from '@/components/cumplimiento/SituacionTributariaTienda';
-import PortadaTienda from './PortadaTienda';
+import ImagenesTienda from './ImagenesTienda';
 
 interface SellerProfileModalProps {
   isOpen: boolean;
@@ -19,6 +19,8 @@ interface SellerProfileModalProps {
   onOpenDocuments?: (sellerId: number) => void;
   onOpenMediation?: (sellerId: number) => void;
   onSuspend?: (sellerId: number) => void;
+  /** En su propia pestaña: sin fondo ni botón de cerrar. */
+  comoPagina?: boolean;
 }
 
 function formatDate(date: string, locale: Intl.LocalesArgument = 'es-CL') {
@@ -609,6 +611,7 @@ export default function SellerProfileModal({
   onOpenDocuments,
   onOpenMediation,
   onSuspend,
+  comoPagina = false,
 }: SellerProfileModalProps) {
 
   const [isBlockHistoryOpen, setIsBlockHistoryOpen] = useState(false);
@@ -722,15 +725,20 @@ export default function SellerProfileModal({
 
   return (
     <>
-      <div className="case-modal-backdrop seller-profile-backdrop" onClick={onClose}>
-        <div className="seller-profile-modal" onClick={(event) => event.stopPropagation()}>
-          <button className="seller-profile-close" type="button" onClick={onClose} aria-label="Cerrar">
-            <UiIcon name="close" />
-          </button>
+      <div
+        className={comoPagina ? 'seller-profile-pagina' : 'case-modal-backdrop seller-profile-backdrop'}
+        onClick={comoPagina ? undefined : onClose}
+      >
+        <div className={`seller-profile-modal${comoPagina ? ' seller-profile-modal--pagina' : ''}`} onClick={(event) => event.stopPropagation()}>
+          {comoPagina ? null : (
+            <button className="seller-profile-close" type="button" onClick={onClose} aria-label="Cerrar">
+              <UiIcon name="close" />
+            </button>
+          )}
           <div className="seller-profile-layout">
             <aside className="seller-profile-sidebar">
               <div className="seller-profile-breadcrumbs">
-                <span>Tiendas</span>
+                {comoPagina ? <a href={`${import.meta.env.BASE_URL}confianza/sellers`}>Tiendas</a> : <span>Tiendas</span>}
                 <UiIcon name="arrowRight" />
                 <strong><FounderSellerName name={seller.storeName} founder={seller.founder} /></strong>
               </div>
@@ -826,9 +834,12 @@ export default function SellerProfileModal({
                 <InfoStat className="seller-profile-metric-stat" label="Reportes" value={sellerReports.length || seller.pendingReceipts} sub="Total" />
               </section>
 
-              {seller.portadaPropia && seller.coverUrl ? (
-                <PortadaTienda key={seller.id} sellerId={seller.id} coverUrl={seller.coverUrl} />
-              ) : null}
+              <ImagenesTienda
+                key={seller.id}
+                sellerId={seller.id}
+                portada={seller.portadaPropia && seller.coverUrl ? seller.coverUrl : null}
+                fotos={seller.fotosTienda ?? []}
+              />
 
               <section className="seller-profile-content-grid">
                 <div className="seller-profile-panel documents-panel">

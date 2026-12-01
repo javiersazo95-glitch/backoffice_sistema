@@ -99,6 +99,10 @@ export async function quitarPortadaTienda(id: number, motivo: string): Promise<v
   await apiClient.post(`/sellers/${id}/portada/quitar`, { motivo });
 }
 
+export async function quitarFotoTienda(id: number, url: string, motivo: string): Promise<void> {
+  await apiClient.post(`/sellers/${id}/fotos/quitar`, { url, motivo });
+}
+
 export async function suspendSeller(id: number, data: SuspendSellerRequest): Promise<SellerResponse> {
   const response = await apiClient.patch<SellerResponse>(`/sellers/${id}/suspend`, data);
   return response.data;

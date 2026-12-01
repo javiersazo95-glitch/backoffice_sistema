@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { fetchAllPages } from '@/utils/pagination';
 import QueryErrorNotice from '@/components/shared/QueryErrorNotice';
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -27,6 +27,8 @@ import { MediationStatus, type MediationResponse, type ResolvedCaseResponse } fr
 import AreaHomeShortcut from '@/components/shared/AreaHomeShortcut';
 import SellerDocumentsModal from './SellerDocumentsModal';
 import SellerProfileModal, { SellerBlockHistoryModal, SellerReportsModal } from './SellerProfileModal';
+import { abrirFichaTienda } from '@/utils/fichas';
+import BotonVolver from '@/components/shared/BotonVolver';
 import SuspendSellerModal from './SuspendSellerModal';
 import AccesoAsistidoModal from './AccesoAsistidoModal';
 import { useResumenAccesos } from '@/hooks/useAccesoAsistido';
@@ -188,7 +190,7 @@ function isSellerVisibleInList(seller: SellerResponse) {
   return seller.status === SellerStatus.APROBADO;
 }
 
-export default function SellersPage() {
+export default function SellersPage({ tiendaId }: { tiendaId?: number } = {}) {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<SellerFilterRequest>({ page: 0, size: PAGE_SIZES.SELLERS, search: '', status: undefined, startDate: '', endDate: '' });
   const [searchInput, setSearchInput] = useState('');
@@ -196,11 +198,11 @@ export default function SellersPage() {
   const [statusDisplay, setStatusDisplay] = useState('Todos');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [selectedSellerId, setSelectedSellerId] = useState<number | null>(null);
+  const [selectedSellerId, setSelectedSellerId] = useState<number | null>(tiendaId ?? null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [docModalOpen, setDocModalOpen] = useState(false);
   const [infoSeller, setInfoSeller] = useState<SellerResponse | null>(null);
-  const [sellerInfoOpen, setSellerInfoOpen] = useState(false);
+  const [sellerInfoOpen, setSellerInfoOpen] = useState(Boolean(tiendaId));
   const [sellerMediationsOpen, setSellerMediationsOpen] = useState(false);
   const [sellerBlockHistoryOpen, setSellerBlockHistoryOpen] = useState(false);
   const [sellerReportsOpen, setSellerReportsOpen] = useState(false);
@@ -233,7 +235,7 @@ export default function SellersPage() {
   const { data, isLoading, isError, error, refetch } = useAllSellers();
   const allSellersData = data;
   const { data: sellerDocs } = useSellerDocuments(selectedSellerId ?? 0);
-  const { data: sellerDetail } = useSeller(selectedSellerId ?? 0);
+  const { data: sellerDetail, isError: isDetailError, error: detailError, refetch: refetchDetail } = useSeller(selectedSellerId ?? 0);
   const suspendMutation = useSuspendSeller();
 
   const { data: activeMediationsData } = useQuery({
@@ -520,9 +522,7 @@ export default function SellersPage() {
   };
 
   const handleOpenSellerInfo = (seller: SellerResponse) => {
-    setSelectedSellerId(seller.id);
-    setInfoSeller(seller);
-    setSellerInfoOpen(true);
+    abrirFichaTienda(seller.id);
   };
 
   const handleOpenSellerDocuments = (sellerId: number) => {
@@ -604,7 +604,8 @@ export default function SellersPage() {
         onSuccess: () => {
           showToast('Tienda suspendida');
           setSuspendTargetId(null);
-          setSellerInfoOpen(false);
+          // En su pestaña la ficha sigue a la vista con el estado nuevo.
+          setSellerInfoOpen(Boolean(tiendaId));
           setSellerBlockHistoryOpen(false);
         },
         onError: (error: any) => {
@@ -630,8 +631,20 @@ export default function SellersPage() {
     navigate(`/confianza/mediations/${mediationId}`);
   };
 
+  useEffect(() => {
+    if (tiendaId && sellerDetail?.storeName) document.title = `${sellerDetail.storeName} · RepuesTop`;
+  }, [tiendaId, sellerDetail?.storeName]);
+
   return (
     <>
+      {tiendaId ? (
+        <>
+          <BotonVolver listado="/confianza/sellers" />
+          {isDetailError ? <QueryErrorNotice error={detailError} what="la tienda" onRetry={refetchDetail} />
+            : !sellerDetail ? <p className="row-sub">Cargando la tienda…</p> : null}
+        </>
+      ) : (
+      <>
       <PageHeader
         title="Gestión de vendedores"
         description="Control operativo de vendedores visibles, mediaciones asociadas y casos bloqueados."
@@ -774,7 +787,11 @@ export default function SellersPage() {
         </div>
       </section>
 
+      </>
+      )}
+
       <SellerProfileModal
+        comoPagina={Boolean(tiendaId)}
         isOpen={sellerInfoOpen}
         onClose={() => {
           setSellerInfoOpen(false);

@@ -15974,6 +15974,43 @@ button:disabled {
   box-shadow: 0 32px 96px rgba(7, 18, 32, 0.18);
 }
 
+.boton-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.boton-volver svg {
+  transform: rotate(180deg);
+}
+
+.seller-profile-modal.seller-profile-modal--pagina {
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  box-shadow: none;
+}
+
+.seller-profile-modal--pagina .seller-profile-layout {
+  padding-top: 16px;
+}
+
+/* En su pagina la tarjeta de la tienda va a la izquierda y acompaña al bajar por sus datos. */
+@media (min-width: 901px) {
+  .seller-profile-modal--pagina .seller-profile-layout {
+    grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+  }
+
+  .seller-profile-modal--pagina .seller-profile-sidebar {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+}
+
 .seller-profile-layout {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
