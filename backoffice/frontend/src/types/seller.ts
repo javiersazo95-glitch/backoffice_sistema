@@ -63,6 +63,9 @@ export interface SellerResponse {
 }
 
 export interface SellerDetailResponse extends SellerResponse {
+  coverUrl?: string | null;
+  /** true solo cuando la subió la tienda; las plantillas no se retiran. */
+  portadaPropia?: boolean;
   documents: SellerDocumentResponse[];
   tickets: import('./ticket').TicketResponse[];
   mediations: import('./mediation').MediationSummaryResponse[];

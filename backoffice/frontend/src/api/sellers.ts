@@ -95,6 +95,10 @@ export async function getSellerById(id: number): Promise<SellerDetailResponse> {
   return response.data;
 }
 
+export async function quitarPortadaTienda(id: number, motivo: string): Promise<void> {
+  await apiClient.post(`/sellers/${id}/portada/quitar`, { motivo });
+}
+
 export async function suspendSeller(id: number, data: SuspendSellerRequest): Promise<SellerResponse> {
   const response = await apiClient.patch<SellerResponse>(`/sellers/${id}/suspend`, data);
   return response.data;
