@@ -1,6 +1,7 @@
 import { formatOrderNumber } from '@/utils/orderNumber';
 import type { AdvertisingOrder, CashIncomeEntry, Order, Settlement } from './types';
 import { chileDay, formatMoney, isWithinRange } from './utils';
+import type { IngresoPlan } from './types';
 
 /**
  * Ingresos reales de RepuesTop en un rango de fechas: la ganancia neta de cada pedido
@@ -17,6 +18,7 @@ export function buildCashEntries(
   orders: Order[],
   start: string,
   end: string,
+  plans: IngresoPlan[] = [],
 ): CashIncomeEntry[] {
   const ordersMap = new Map<string, Order>(orders.map((order) => [order.id, order]));
 
@@ -76,7 +78,32 @@ export function buildCashEntries(
       };
     });
 
-  return [...pedidosEntries, ...publicidadEntries].sort((a, b) => b.date.localeCompare(a.date));
+  // I7: implementación y mensualidad de los planes de las tiendas. Mismo criterio que las Monedas:
+  // la venta sin IVA menos el costo de Flow sin IVA, y el backend ya manda el neto calculado.
+  const planEntries: CashIncomeEntry[] = plans
+    .filter((plan) => isWithinRange(chileDay(plan.fecha), start, end))
+    .map((plan) => ({
+      id: plan.codigo,
+      type: 'plan',
+      date: plan.fecha,
+      concept: `${plan.concepto === 'IMPLEMENTACION' ? 'Implementación' : 'Mensualidad'} del plan`,
+      buyer: plan.tienda ?? 'Tienda',
+      sellerOrPack: plan.tienda ?? 'Tienda',
+      sellerFounder: false,
+      totalSale: plan.montoPagado,
+      commissionOrDeduction: `IVA de la venta (-${formatMoney(plan.ivaVenta)}) · Flow sin IVA (-${formatMoney(plan.comisionPasarela - plan.ivaPasarela)})${plan.costoFlowPendiente ? ' · costo de Flow por confirmar' : ''}`,
+      commissionAmount: plan.ivaVenta + (plan.comisionPasarela - plan.ivaPasarela),
+      netProfit: plan.montoNeto,
+      cashAmount: Math.round(plan.montoNeto * 0.7),
+      originalPlan: plan,
+    }));
+
+  return [...pedidosEntries, ...publicidadEntries, ...planEntries].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Rótulo del origen de un ingreso en las listas de Caja y socios. */
+export function etiquetaIngreso(tipo: 'pedido' | 'publicidad' | 'plan'): string {
+  return tipo === 'pedido' ? 'Pedido' : tipo === 'plan' ? 'Plan' : 'Monedas';
 }
 
 export interface CashSummary {
@@ -89,12 +116,16 @@ export interface CashSummary {
   publicidadProfit: number;
   publicidadCaja: number;
   publicidadCount: number;
+  planesProfit: number;
+  planesCaja: number;
+  planesCount: number;
 }
 
 /** Totales de las tarjetas de Caja y del Resumen a partir de las entradas de ingreso. */
 export function summarizeCash(entries: CashIncomeEntry[]): CashSummary {
   const pedidosEntries = entries.filter((entry) => entry.type === 'pedido');
   const publicidadEntries = entries.filter((entry) => entry.type === 'publicidad');
+  const planesEntries = entries.filter((entry) => entry.type === 'plan');
   const sum = (items: CashIncomeEntry[], pick: (item: CashIncomeEntry) => number) =>
     items.reduce((total, item) => total + (pick(item) || 0), 0);
 
@@ -102,10 +133,12 @@ export function summarizeCash(entries: CashIncomeEntry[]): CashSummary {
   const pedidosCaja = sum(pedidosEntries, (entry) => entry.cashAmount);
   const publicidadProfit = sum(publicidadEntries, (entry) => entry.netProfit);
   const publicidadCaja = sum(publicidadEntries, (entry) => entry.cashAmount);
+  const planesProfit = sum(planesEntries, (entry) => entry.netProfit);
+  const planesCaja = sum(planesEntries, (entry) => entry.cashAmount);
 
   return {
-    totalProfit: pedidosProfit + publicidadProfit,
-    totalCaja: pedidosCaja + publicidadCaja,
+    totalProfit: pedidosProfit + publicidadProfit + planesProfit,
+    totalCaja: pedidosCaja + publicidadCaja + planesCaja,
     totalCount: entries.length,
     pedidosProfit,
     pedidosCaja,
@@ -113,5 +146,8 @@ export function summarizeCash(entries: CashIncomeEntry[]): CashSummary {
     publicidadProfit,
     publicidadCaja,
     publicidadCount: publicidadEntries.length,
+    planesProfit,
+    planesCaja,
+    planesCount: planesEntries.length,
   };
 }

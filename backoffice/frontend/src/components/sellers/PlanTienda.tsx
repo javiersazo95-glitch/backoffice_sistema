@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { aplicarAccionPlan, getPlanTienda, type AccionPlan, type CobroPlan } from '@/api/planes';
+import { aplicarAccionPlan, getPlanTienda, getUrlDocumentoCobro, type AccionPlan, type CobroPlan } from '@/api/planes';
+import EmitirDocumentoCobro from './EmitirDocumentoCobro';
 import Badge from '@/components/shared/Badge';
 import { showToast } from '@/components/layout/Toast';
 import { useAuth } from '@/context/AuthContext';
@@ -63,6 +64,7 @@ export default function PlanTienda({ sellerId }: { sellerId: number }) {
     : accion ? motivos[accion].find((opcion) => opcion.valor === elegido)?.etiqueta ?? '' : '';
   const [meses, setMeses] = useState(1);
   const [verConvenio, setVerConvenio] = useState(false);
+  const [facturando, setFacturando] = useState<CobroPlan | null>(null);
   const { data: plan, isLoading, isError } = useQuery({ queryKey: ['seller-plan', sellerId], queryFn: () => getPlanTienda(sellerId) });
 
   const cerrar = () => { setAccion(null); setElegido(''); setEscrito(''); setMeses(1); };
@@ -83,6 +85,14 @@ export default function PlanTienda({ sellerId }: { sellerId: number }) {
 
   if (isLoading) return <div className="seller-profile-panel"><h3 className="seller-profile-panel-title">Plan</h3><p className="row-sub">Cargando…</p></div>;
   if (isError || !plan) return <div className="seller-profile-panel"><h3 className="seller-profile-panel-title">Plan</h3><p className="row-sub">No pudimos cargar el plan.</p></div>;
+
+  const verDocumento = async (cobro: CobroPlan) => {
+    try {
+      window.open(await getUrlDocumentoCobro(cobro.id), '_blank', 'noopener');
+    } catch {
+      showToast('No se pudo abrir el documento');
+    }
+  };
 
   const estado = ESTADOS_PLAN[plan.estado];
   const { acciones } = plan;
@@ -120,7 +130,7 @@ export default function PlanTienda({ sellerId }: { sellerId: number }) {
       {plan.cobros.length > 0 ? (
         <div className="table-wrap">
           <table className="wide-table seller-profile-table">
-            <thead><tr><th>Concepto</th><th>Fecha</th><th>Período</th><th>Monto</th><th>Estado</th></tr></thead>
+            <thead><tr><th>Concepto</th><th>Fecha</th><th>Período</th><th>Monto</th><th>Estado</th><th>Documento</th></tr></thead>
             <tbody>
               {plan.cobros.map((cobro, posicion) => (
                 <tr key={`${cobro.concepto}-${cobro.fecha}-${posicion}`}>
@@ -129,11 +139,28 @@ export default function PlanTienda({ sellerId }: { sellerId: number }) {
                   <td>{cobro.periodoDesde ? `${fecha(cobro.periodoDesde)} al ${fecha(cobro.periodoHasta)}` : '—'}</td>
                   <td>{pesos(cobro.monto)}</td>
                   <td><Badge text={COBRO_ESTADO[cobro.estado].etiqueta} variant={COBRO_ESTADO[cobro.estado].color || cobro.estado} /></td>
+                  <td>
+                    {cobro.documentoFolio ? (
+                      <span>
+                        {cobro.documentoTipo === 'BOLETA' ? 'Boleta' : 'Factura'} N.º {cobro.documentoFolio}
+                        {puedeAdministrar ? <> · <button type="button" className="compact-link-button" onClick={() => verDocumento(cobro)}>Ver</button></> : null}
+                      </span>
+                    ) : cobro.porFacturar ? (
+                      puedeAdministrar
+                        ? <button type="button" className="secondary-button" onClick={() => setFacturando(cobro)}>Emitir</button>
+                        : <Badge text="Por facturar" variant="amber" />
+                    ) : '—'}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      ) : null}
+
+      {puedeAdministrar && facturando ? (
+        <EmitirDocumentoCobro cobro={facturando} sellerId={sellerId}
+          onListo={() => setFacturando(null)} onCancelar={() => setFacturando(null)} />
       ) : null}
 
       {puedeAdministrar ? (

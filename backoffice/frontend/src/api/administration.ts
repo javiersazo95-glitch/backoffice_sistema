@@ -1,6 +1,7 @@
 import apiClient from './client';
 import type {
   AdvertisingOrdersResponse,
+  IngresoPlan,
   AdministrationBootstrapResponse,
   RetiroAdminResponse,
   RetiroDetalleResponse,
@@ -33,6 +34,12 @@ export async function getOrderHistory(pedidoId: number, proveedorId?: number | n
 /** Compras de Monedas (activación de agenda): alimentan el tab "Monedas" de Pedidos. */
 export async function getAdvertisingOrders(): Promise<AdvertisingOrdersResponse> {
   const response = await apiClient.get<AdvertisingOrdersResponse>('/administration/advertising-orders');
+  return response.data;
+}
+
+/** Ingresos por implementación y mensualidad de las tiendas, con IVA y costo de Flow (I7). */
+export async function getIngresosPlanes(): Promise<IngresoPlan[]> {
+  const response = await apiClient.get<IngresoPlan[]>('/administration/cobros-tienda/ingresos');
   return response.data;
 }
 

@@ -38,6 +38,7 @@ import {
 import type {
   AdminView,
   AdvertisingOrder,
+  IngresoPlan,
   CashIncomeEntry,
   PartnerIncomeEntry,
   DateFilter,
@@ -91,7 +92,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Role } from '@/types/auth';
 import Badge from '@/components/shared/Badge';
 import { KpiTile, ActionQueue, InsightList, MiniBars, DashboardSection } from '@/components/dashboard/kit';
-import { buildCashEntries, summarizeCash } from './cash';
+import { buildCashEntries, etiquetaIngreso, summarizeCash } from './cash';
 import { buildAdminInsights } from './admin.insights';
 import { RecordCard, RecordList, EmptyState } from '@/components/mobile';
 
@@ -102,7 +103,7 @@ type PartnerTab = 'ingresos' | 'retiros';
 /** Pestañas del menú Caja y gastos (/administracion/gastos). */
 type CajaExpenseTab = 'caja' | 'gastos';
 /** Filtro de origen de ingresos en la tabla de Caja. */
-type CajaSourceFilter = 'todos' | 'pedidos' | 'publicidad';
+type CajaSourceFilter = 'todos' | 'pedidos' | 'publicidad' | 'planes';
 
 /** El despacho integra la venta gravada: todos los cobros siguientes usan esta base. */
 /**
@@ -765,7 +766,7 @@ function AdminFinancePageContent() {
   const [docRecargaError, setDocRecargaError] = useState('');
   const [selectedAdvertisingOrder, setSelectedAdvertisingOrder] = useState<AdvertisingOrder | null>(null);
   const [partnerTab, setPartnerTab] = useState<PartnerTab>('ingresos');
-  const [partnerIncomeFilter, setPartnerIncomeFilter] = useState<'todos' | 'pedidos' | 'publicidad'>('todos');
+  const [partnerIncomeFilter, setPartnerIncomeFilter] = useState<'todos' | 'pedidos' | 'publicidad' | 'planes'>('todos');
   const [selectedLiquidationSeller, setSelectedLiquidationSeller] = useState<LiquidationSellerGroup | null>(null);
   const [selectedPaidPeriod, setSelectedPaidPeriod] = useState<string>('');
   const [selectedPaidPayment, setSelectedPaidPayment] = useState<PagoProveedorResponse | null>(null);
@@ -848,6 +849,11 @@ function AdminFinancePageContent() {
     queryKey: ['advertising-orders'],
     queryFn: administrationApi.getAdvertisingOrders,
   });
+  // Implementación y mensualidad de los planes de las tiendas (I7): entran a Caja y a socios igual que las Monedas.
+  const { data: ingresosPlanes = [], isError: planesError, refetch: refetchPlanes } = useQuery<IngresoPlan[]>({
+    queryKey: ['ingresos-planes'],
+    queryFn: administrationApi.getIngresosPlanes,
+  });
   const { data: socios = [], isError: sociosError, refetch: refetchSocios } = useQuery<Socio[]>({
     queryKey: ['administration-socios'],
     queryFn: administrationApi.getSocios,
@@ -864,6 +870,7 @@ function AdminFinancePageContent() {
   if (paymentsError) queryErrors.push({ label: 'pagos realizados', retry: refetchPayments });
   if (sociosError) queryErrors.push({ label: 'socios', retry: refetchSocios });
   if (advertisingError) queryErrors.push({ label: 'compras de Monedas', retry: refetchAdvertising });
+  if (planesError) queryErrors.push({ label: 'ingresos por planes de tiendas', retry: refetchPlanes });
   const { data: paidPaymentDetails = [] } = useQuery<RetiroDetalleResponse[]>({
     queryKey: ['withdrawal-payment-details', selectedPaidPayment?.pagoId],
     queryFn: () => Promise.all((selectedPaidPayment?.retiros ?? []).map((retiro) => administrationApi.getWithdrawalDetails(retiro.retiroId))),
@@ -1004,8 +1011,8 @@ function AdminFinancePageContent() {
    */
   /** Ingresos del periodo de Caja (pedidos finalizados + compras de Monedas), con cash.ts. */
   const cajaEntriesAll = useMemo<CashIncomeEntry[]>(
-    () => buildCashEntries(settlements, advertising?.compras ?? [], orders, filters.gastos.start, filters.gastos.end),
-    [settlements, advertising?.compras, orders, filters.gastos.start, filters.gastos.end],
+    () => buildCashEntries(settlements, advertising?.compras ?? [], orders, filters.gastos.start, filters.gastos.end, ingresosPlanes),
+    [settlements, advertising?.compras, orders, filters.gastos.start, filters.gastos.end, ingresosPlanes],
   );
 
   /** Métricas de las 3 tarjetas superiores de la vista Caja. */
@@ -1114,6 +1121,8 @@ function AdminFinancePageContent() {
       list = list.filter((e) => e.type === 'pedido');
     } else if (cajaSourceFilter === 'publicidad') {
       list = list.filter((e) => e.type === 'publicidad');
+    } else if (cajaSourceFilter === 'planes') {
+      list = list.filter((e) => e.type === 'plan');
     }
 
     const term = normalizeText(cajaQuery);
@@ -1232,6 +1241,12 @@ function AdminFinancePageContent() {
     return rows.filter((row) => isWithinRange(chileDay(row.fecha), filters.retiros.start, filters.retiros.end));
   }, [advertising?.compras, filters.retiros.start, filters.retiros.end]);
 
+  /** Cobros de planes de tiendas dentro del periodo de filtro de Retiros/Socios. */
+  const periodPartnerPlans = useMemo(
+    () => ingresosPlanes.filter((row) => isWithinRange(chileDay(row.fecha), filters.retiros.start, filters.retiros.end)),
+    [ingresosPlanes, filters.retiros.start, filters.retiros.end],
+  );
+
   /**
    * Ingresos de socios: Convergencia de pedidos finalizados y compras de Monedas.
    * De cada ingreso neto, el 30% corresponde al pool repartible de los socios.
@@ -1288,13 +1303,30 @@ function AdminFinancePageContent() {
       };
     });
 
-    return [...pedidosEntries, ...publicidadEntries].sort((a, b) => b.date.localeCompare(a.date));
-  }, [periodPartnerSettlements, periodPartnerAds, orders]);
+    // I7: implementación y mensualidad de las tiendas, con el mismo neto y el mismo 30% que las Monedas.
+    const planesEntries: PartnerIncomeEntry[] = periodPartnerPlans.map((plan) => ({
+      id: plan.codigo,
+      type: 'plan',
+      date: plan.fecha,
+      concept: `${plan.concepto === 'IMPLEMENTACION' ? 'Implementación' : 'Mensualidad'} del plan`,
+      sellerOrPack: plan.tienda ?? 'Tienda',
+      sellerFounder: false,
+      commissionLabel: `IVA de la venta (-${formatMoney(plan.ivaVenta)}) · Flow sin IVA (-${formatMoney(plan.comisionPasarela - plan.ivaPasarela)})${plan.costoFlowPendiente ? ' · costo de Flow por confirmar' : ''}`,
+      gatewayFee: plan.comisionPasarela,
+      iva: plan.ivaVenta,
+      netProfit: plan.montoNeto,
+      partnerShare: Math.round(plan.montoNeto * 0.3),
+      originalPlan: plan,
+    }));
+
+    return [...pedidosEntries, ...publicidadEntries, ...planesEntries].sort((a, b) => b.date.localeCompare(a.date));
+  }, [periodPartnerSettlements, periodPartnerAds, periodPartnerPlans, orders]);
 
   /** Métricas para las 3 tarjetas del tab Ingresos de socios. */
   const partnerIncomeMetrics = useMemo(() => {
     const pedidosEntries = partnerIncomesAll.filter((e) => e.type === 'pedido');
     const publicidadEntries = partnerIncomesAll.filter((e) => e.type === 'publicidad');
+    const planesEntries = partnerIncomesAll.filter((e) => e.type === 'plan');
 
     const sum = (items: PartnerIncomeEntry[], pick: (item: PartnerIncomeEntry) => number) =>
       items.reduce((total, item) => total + (pick(item) || 0), 0);
@@ -1303,9 +1335,11 @@ function AdminFinancePageContent() {
     const pedidosShare = sum(pedidosEntries, (e) => e.partnerShare);
     const publicidadNet = sum(publicidadEntries, (e) => e.netProfit);
     const publicidadShare = sum(publicidadEntries, (e) => e.partnerShare);
+    const planesNet = sum(planesEntries, (e) => e.netProfit);
+    const planesShare = sum(planesEntries, (e) => e.partnerShare);
 
-    const totalNet = pedidosNet + publicidadNet;
-    const totalShare = pedidosShare + publicidadShare;
+    const totalNet = pedidosNet + publicidadNet + planesNet;
+    const totalShare = pedidosShare + publicidadShare + planesShare;
 
     return {
       totalNet,
@@ -1317,6 +1351,9 @@ function AdminFinancePageContent() {
       publicidadNet,
       publicidadShare,
       publicidadCount: publicidadEntries.length,
+      planesNet,
+      planesShare,
+      planesCount: planesEntries.length,
     };
   }, [partnerIncomesAll]);
 
@@ -1327,6 +1364,8 @@ function AdminFinancePageContent() {
       list = list.filter((e) => e.type === 'pedido');
     } else if (partnerIncomeFilter === 'publicidad') {
       list = list.filter((e) => e.type === 'publicidad');
+    } else if (partnerIncomeFilter === 'planes') {
+      list = list.filter((e) => e.type === 'plan');
     }
     return list;
   }, [partnerIncomesAll, partnerIncomeFilter]);
@@ -2219,7 +2258,7 @@ function AdminFinancePageContent() {
     const rows = [
       ['Tipo', 'Código', 'Fecha', 'Concepto', 'Comprador', 'Vendedor / Pack', 'Venta Total', 'Comisión / Retención', 'Ganancia Neta RepuesTop', 'Aporte Caja 70% (Sueldos y Operación)'],
       ...filteredCajaEntries.map((entry) => [
-        entry.type === 'pedido' ? 'Pedido Repuesto' : 'Monedas (activación de agenda)',
+        entry.type === 'pedido' ? 'Pedido Repuesto' : entry.type === 'plan' ? 'Plan de tienda' : 'Monedas (activación de agenda)',
         entry.id,
         formatDateTimeLocal(entry.date),
         entry.concept,
@@ -2246,7 +2285,7 @@ function AdminFinancePageContent() {
   const avgTicket = summaryOrders.length ? Math.round(totalCollected / summaryOrders.length) : 0;
   // Misma cuenta que la vista Caja: ganancia neta (sin IVA ni pasarela) de pedidos finalizados y
   // compras de Monedas. Antes aqui se sumaba `commission` y el Resumen no cuadraba con Caja.
-  const summaryCash = summarizeCash(buildCashEntries(settlements, advertising?.compras ?? [], orders, filters.resumen.start, filters.resumen.end));
+  const summaryCash = summarizeCash(buildCashEntries(settlements, advertising?.compras ?? [], orders, filters.resumen.start, filters.resumen.end, ingresosPlanes));
   const summaryProfit = summaryCash.totalProfit;
   const summaryCashFund = summaryCash.totalCaja;
   const summaryPartnerFund = summaryProfit - summaryCashFund;
@@ -2322,9 +2361,10 @@ function AdminFinancePageContent() {
   const allTimePartnerBalances = useMemo(() => {
     const ordersNet = settlements.reduce((sum, settlement) => sum + settlement.netSettlement, 0);
     const adsNet = (advertising?.compras ?? []).reduce((sum, ad) => sum + ad.montoNeto, 0);
-    const totalNet = ordersNet + adsNet;
+    const plansNet = ingresosPlanes.reduce((sum, plan) => sum + plan.montoNeto, 0);
+    const totalNet = ordersNet + adsNet + plansNet;
     return getPartnerBalances(withdrawals, Math.round(totalNet * 0.3), '', '');
-  }, [advertising?.compras, settlements, withdrawals]);
+  }, [advertising?.compras, ingresosPlanes, settlements, withdrawals]);
   return (
     <>
       <input ref={orderImportRef} type="file" hidden accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handleOrderImport} />
@@ -3206,11 +3246,18 @@ function AdminFinancePageContent() {
               description={`70% de ${formatMoney(cajaMetrics.publicidadProfit)} neta · ${cajaMetrics.publicidadCount} compras`}
               iconName="upload"
             />
+            <MetricCard
+              label="Planes de tiendas"
+              value={formatMoney(cajaMetrics.planesCaja)}
+              tone="violet"
+              description={`70% de ${formatMoney(cajaMetrics.planesProfit)} neta · ${cajaMetrics.planesCount} cobros`}
+              iconName="bank"
+            />
           </div>
 
           <div className="notice">
             <UiIcon name="note" />
-            Esta caja concentra el 70% de todas las ganancias generadas (tanto por pedidos de repuestos como por compra de Monedas para activar la agenda). Estos fondos están destinados al pago de sueldos y remuneraciones del personal y gastos operacionales de la empresa.
+            Esta caja concentra el 70% de todas las ganancias generadas (por pedidos de repuestos, compra de Monedas para activar la agenda y planes de tiendas). Estos fondos están destinados al pago de sueldos y remuneraciones del personal y gastos operacionales de la empresa.
           </div>
 
           <section className="table-shell">
@@ -3257,6 +3304,16 @@ function AdminFinancePageContent() {
                 >
                   Monedas ({cajaMetrics.publicidadCount})
                 </button>
+                <button
+                  type="button"
+                  className={cajaSourceFilter === 'planes' ? 'primary-button' : 'secondary-button'}
+                  onClick={() => {
+                    setCajaSourceFilter('planes');
+                    setPagination((current) => ({ ...current, caja: { ...current.caja, page: 1 } }));
+                  }}
+                >
+                  Planes ({cajaMetrics.planesCount})
+                </button>
               </div>
               <select
                 className="input"
@@ -3294,14 +3351,14 @@ function AdminFinancePageContent() {
       key={`${entry.type}-${entry.id}`}
       title={entry.concept}
       subtitle={`${entry.id} · ${formatDate(entry.date)}${entry.date.includes('T') ? ` ${toChileIso(entry.date).split('T')[1]?.slice(0, 5) ?? ''}` : ''}`}
-      badge={<span className={`status-pill ${entry.type === 'pedido' ? 'finalizado' : 'preparando'}`}>{entry.type === 'pedido' ? 'Pedido' : 'Monedas'}</span>}
+      badge={<span className={`status-pill ${entry.type === 'pedido' ? 'finalizado' : 'preparando'}`}>{etiquetaIngreso(entry.type)}</span>}
       meta={[
         { label: 'En caja (70%)', value: <strong style={{ color: '#059669' }}>{formatMoney(entry.cashAmount)}</strong> },
         { label: 'Ganancia neta', value: entry.originalAdvertising ? <GananciaRecargaValue ad={entry.originalAdvertising} value={entry.netProfit} /> : entry.originalSettlement ? <SettlementMonto settlement={entry.originalSettlement} value={entry.netProfit} foco="ganancia" /> : formatMoney(entry.netProfit) },
         { label: 'Venta total', value: formatMoney(entry.totalSale) },
         { label: 'Comisión / Retención', value: entry.commissionOrDeduction },
         { label: 'Comprador', value: entry.buyer },
-        { label: entry.type === 'pedido' ? 'Vendedor' : 'Pack', value: entry.type === 'pedido' ? <FounderSellerName name={entry.sellerOrPack} founder={entry.sellerFounder} /> : entry.sellerOrPack },
+        { label: entry.type === 'pedido' ? 'Vendedor' : entry.type === 'plan' ? 'Tienda' : 'Pack', value: entry.type === 'pedido' ? <FounderSellerName name={entry.sellerOrPack} founder={entry.sellerFounder} /> : entry.sellerOrPack },
       ]}
       actions={(
         <>
@@ -3337,7 +3394,7 @@ function AdminFinancePageContent() {
                   <tr key={`${entry.type}-${entry.id}`}>
                     <td>
                       <span className={`status-pill ${entry.type === 'pedido' ? 'finalizado' : 'preparando'}`} style={{ fontWeight: 600 }}>
-                        {entry.type === 'pedido' ? 'Pedido' : 'Monedas'}
+                        {etiquetaIngreso(entry.type)}
                       </span>
                     </td>
                     <td><strong>{entry.id}</strong></td>
@@ -3358,7 +3415,7 @@ function AdminFinancePageContent() {
                       ) : (
                         <div>
                           <strong>{entry.concept}</strong>
-                          <div><small style={{ color: 'var(--muted, #64748b)' }}>Pack: {entry.sellerOrPack}</small></div>
+                          <div><small style={{ color: 'var(--muted, #64748b)' }}>{entry.type === 'plan' ? 'Tienda' : 'Pack'}: {entry.sellerOrPack}</small></div>
                         </div>
                       )}
                     </td>
@@ -3586,6 +3643,13 @@ function AdminFinancePageContent() {
               description={`30% de ${formatMoney(partnerIncomeMetrics.publicidadNet)} neta · ${partnerIncomeMetrics.publicidadCount} compras`}
               iconName="upload"
             />
+            <MetricCard
+              label="Planes de tiendas"
+              value={formatMoney(partnerIncomeMetrics.planesShare)}
+              tone="violet"
+              description={`30% de ${formatMoney(partnerIncomeMetrics.planesNet)} neta · ${partnerIncomeMetrics.planesCount} cobros`}
+              iconName="wallet"
+            />
           </div>
 
           <div className="notice">
@@ -3627,6 +3691,16 @@ function AdminFinancePageContent() {
                 >
                   Monedas ({partnerIncomeMetrics.publicidadCount})
                 </button>
+                <button
+                  type="button"
+                  className={partnerIncomeFilter === 'planes' ? 'primary-button' : 'secondary-button'}
+                  onClick={() => {
+                    setPartnerIncomeFilter('planes');
+                    setPagination((current) => ({ ...current, ingresos: { ...current.ingresos, page: 1 } }));
+                  }}
+                >
+                  Planes ({partnerIncomeMetrics.planesCount})
+                </button>
               </div>
               <div style={{ marginLeft: 'auto', display: 'inline-flex', gap: '10px', alignItems: 'center', flexShrink: 0 }}>
                 <select
@@ -3656,14 +3730,14 @@ function AdminFinancePageContent() {
       key={`${entry.type}-${entry.id}`}
       title={entry.concept}
       subtitle={`${entry.id} · ${formatDate(entry.date)}`}
-      badge={<span className={`status-pill ${entry.type === 'pedido' ? 'finalizado' : 'preparando'}`}>{entry.type === 'pedido' ? 'Pedido' : 'Monedas'}</span>}
+      badge={<span className={`status-pill ${entry.type === 'pedido' ? 'finalizado' : 'preparando'}`}>{etiquetaIngreso(entry.type)}</span>}
       meta={[
         { label: 'Total socios (30%)', value: <strong style={{ color: '#7c3aed' }}>{formatMoney(entry.partnerShare)}</strong> },
         { label: 'Ganancia neta', value: entry.originalAdvertising ? <GananciaRecargaValue ad={entry.originalAdvertising} value={entry.netProfit} /> : entry.originalSettlement ? <SettlementMonto settlement={entry.originalSettlement} value={entry.netProfit} foco="ganancia" /> : formatMoney(entry.netProfit) },
         { label: 'Comisión / Descuento', value: entry.commissionLabel },
         { label: 'Comisión pasarela', value: formatMoney(entry.gatewayFee) },
         { label: 'IVA', value: formatMoney(entry.iva) },
-        { label: entry.type === 'pedido' ? 'Vendedor' : 'Pack', value: entry.type === 'pedido' ? <FounderSellerName name={entry.sellerOrPack} founder={entry.sellerFounder} /> : entry.sellerOrPack },
+        { label: entry.type === 'pedido' ? 'Vendedor' : entry.type === 'plan' ? 'Tienda' : 'Pack', value: entry.type === 'pedido' ? <FounderSellerName name={entry.sellerOrPack} founder={entry.sellerFounder} /> : entry.sellerOrPack },
       ]}
       actions={(
         <>
@@ -3699,7 +3773,7 @@ function AdminFinancePageContent() {
                   <tr key={`${entry.type}-${entry.id}`}>
                     <td>
                       <span className={`status-pill ${entry.type === 'pedido' ? 'finalizado' : 'preparando'}`} style={{ fontWeight: 600 }}>
-                        {entry.type === 'pedido' ? 'Pedido' : 'Monedas'}
+                        {etiquetaIngreso(entry.type)}
                       </span>
                     </td>
                     <td><strong>{entry.id}</strong></td>
@@ -3715,7 +3789,7 @@ function AdminFinancePageContent() {
                       ) : (
                         <div>
                           <strong>{entry.concept}</strong>
-                          <div><small style={{ color: 'var(--muted, #64748b)' }}>Pack: {entry.sellerOrPack}</small></div>
+                          <div><small style={{ color: 'var(--muted, #64748b)' }}>{entry.type === 'plan' ? 'Tienda' : 'Pack'}: {entry.sellerOrPack}</small></div>
                         </div>
                       )}
                     </td>

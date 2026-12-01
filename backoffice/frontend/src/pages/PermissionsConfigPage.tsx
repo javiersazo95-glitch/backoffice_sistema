@@ -675,13 +675,14 @@ export default function PermissionsConfigPage() {
 
             {resumenPlanes ? (
               <>
-                <section className="seller-profile-metric-strip" style={{ gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' }} aria-label="Resumen de planes">
+                <section className="seller-profile-metric-strip" style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }} aria-label="Resumen de planes">
                   {([
                     ['Cupo gratis usado', `${resumenPlanes.cupoUsado} de ${resumenPlanes.cupoTotal}`],
                     ['Por activar', resumenPlanes.porActivar],
                     ['En período gratis', resumenPlanes.enGratis],
                     ['Al día', resumenPlanes.alDia],
                     ['Con deuda', resumenPlanes.conDeuda],
+                    ['Por facturar', resumenPlanes.porFacturar],
                   ] as const).map(([titulo, valor]) => (
                     <div key={titulo} style={{ display: 'grid', gap: 4, padding: '12px 14px' }}>
                       <span className="muted">{titulo}</span>
