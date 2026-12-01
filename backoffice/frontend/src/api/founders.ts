@@ -1,5 +1,6 @@
 import apiClient from './client';
 import type { PageResponse } from '@/types/common';
+import type { EstadoPlan } from './planes';
 
 export interface FounderSeller {
   sellerId: number;
@@ -13,6 +14,8 @@ export interface FounderSeller {
   /** Días transcurridos desde que es fundador (antigüedad), no los que quedan. */
   founderDays: number;
   registeredAt: string;
+  /** Estado de su plan comercial (`utils/planes.ts`). */
+  planEstado?: EstadoPlan | null;
 }
 
 /** O1: el beneficio dura `durationMonths` desde la aprobación y solo para las primeras `storeQuota` tiendas. */
@@ -38,7 +41,7 @@ export async function updateFounderConfig(founderForNewSellers: boolean) {
   return data;
 }
 
-export async function listFounders(params: { search?: string; status?: string; page?: number; size?: number }) {
+export async function listFounders(params: { search?: string; status?: string; plan?: string; page?: number; size?: number }) {
   const { data } = await apiClient.get<PageResponse<FounderSeller>>('/backoffice/founders', { params });
   return data;
 }

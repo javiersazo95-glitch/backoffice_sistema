@@ -11,6 +11,7 @@ import FounderSellerName from '@/components/shared/FounderSellerName';
 import { resolveProfileImageUrl } from '@/api/client';
 import SituacionTributariaTienda from '@/components/cumplimiento/SituacionTributariaTienda';
 import ImagenesTienda from './ImagenesTienda';
+import PlanTienda from './PlanTienda';
 
 interface SellerProfileModalProps {
   isOpen: boolean;
@@ -833,6 +834,8 @@ export default function SellerProfileModal({
                 <InfoStat className="seller-profile-metric-stat" label="Mediaciones" value={inProgressMediations.length} sub="Activas" />
                 <InfoStat className="seller-profile-metric-stat" label="Reportes" value={sellerReports.length || seller.pendingReceipts} sub="Total" />
               </section>
+
+              <PlanTienda key={`plan-${seller.id}`} sellerId={seller.id} />
 
               <ImagenesTienda
                 key={seller.id}
