@@ -23,7 +23,8 @@ export default function PorFacturar() {
       <h3 style={{ margin: 0 }}>Por facturar</h3>
       {filas.length === 0 ? <p className="muted" style={{ margin: 0 }}>No hay cobros pendientes de documento.</p> : (
         <div className="table-wrap">
-          <table className="wide-table">
+          {/* La tabla es corta: sin el ancho mínimo de las tablas anchas no aparece barra horizontal. */}
+          <table className="wide-table" style={{ minWidth: 0 }}>
             <thead><tr><th>Quién</th><th>Concepto</th><th>Pagado</th><th>Monto</th><th></th></tr></thead>
             <tbody>
               {filas.map((fila) => (
