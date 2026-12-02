@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getSugerenciaDocumentoCobro, registrarDocumentoCobro, type CobroPlan, type SugerenciaDocumentoCobro } from '@/api/planes';
+import { getSugerenciaDocumentoCobro, registrarDocumentoCobro, type PerfilCobro, type SugerenciaDocumentoCobro } from '@/api/planes';
+
+/** Lo que el formulario necesita de un cobro de tienda o de taller. */
+type CobroEmitible = { id: number };
 import { showToast } from '@/components/layout/Toast';
 import { formatRut, validateRut } from '@/utils/rut';
 
@@ -12,8 +15,8 @@ const pesos = (monto: number) => `$${new Intl.NumberFormat('es-CL').format(monto
 /** Hoy en Chile ("2026-12-01"): es la fecha en que se emite si se carga el documento al momento. */
 const hoyChile = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
 
-function Formulario({ cobro, sugerencia, sellerId, onListo, onCancelar }: {
-  cobro: CobroPlan; sugerencia: SugerenciaDocumentoCobro; sellerId: number; onListo: () => void; onCancelar: () => void;
+function Formulario({ cobro, sugerencia, sellerId, perfil, onListo, onCancelar }: {
+  cobro: CobroEmitible; sugerencia: SugerenciaDocumentoCobro; sellerId: number; perfil: PerfilCobro; onListo: () => void; onCancelar: () => void;
 }) {
   const queryClient = useQueryClient();
   const [tipo, setTipo] = useState<'FACTURA' | 'BOLETA'>(sugerencia.tipo);
@@ -38,10 +41,10 @@ function Formulario({ cobro, sugerencia, sellerId, onListo, onCancelar }: {
       form.append('fechaEmision', emision);
       if (rut.trim()) form.append('rut', rut.trim());
       if (razonSocial.trim()) form.append('razonSocial', razonSocial.trim());
-      return registrarDocumentoCobro(cobro.id, form);
+      return registrarDocumentoCobro(cobro.id, form, perfil);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['seller-plan', sellerId] });
+      queryClient.invalidateQueries({ queryKey: [perfil === 'taller' ? 'taller-plan' : 'seller-plan', sellerId] });
       queryClient.invalidateQueries({ queryKey: ['planes-resumen'] });
       showToast('Documento registrado. Se envió a la tienda.');
       onListo();
@@ -93,11 +96,11 @@ function Formulario({ cobro, sugerencia, sellerId, onListo, onCancelar }: {
 }
 
 /** Carga la factura o boleta de un cobro pagado: el super administrador la emite en el SII y la registra aquí. */
-export default function EmitirDocumentoCobro({ cobro, sellerId, onListo, onCancelar }: {
-  cobro: CobroPlan; sellerId: number; onListo: () => void; onCancelar: () => void;
+export default function EmitirDocumentoCobro({ cobro, sellerId, perfil = 'tienda', onListo, onCancelar }: {
+  cobro: CobroEmitible; sellerId: number; perfil?: PerfilCobro; onListo: () => void; onCancelar: () => void;
 }) {
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['doc-cobro-sugerencia', cobro.id], queryFn: () => getSugerenciaDocumentoCobro(cobro.id),
+    queryKey: ['doc-cobro-sugerencia', perfil, cobro.id], queryFn: () => getSugerenciaDocumentoCobro(cobro.id, perfil),
   });
   if (isLoading) return <span className="row-sub">Cargando…</span>;
   if (isError || !data) {
@@ -108,5 +111,5 @@ export default function EmitirDocumentoCobro({ cobro, sellerId, onListo, onCance
       </div>
     );
   }
-  return <Formulario cobro={cobro} sugerencia={data} sellerId={sellerId} onListo={onListo} onCancelar={onCancelar} />;
+  return <Formulario cobro={cobro} sugerencia={data} sellerId={sellerId} perfil={perfil} onListo={onListo} onCancelar={onCancelar} />;
 }

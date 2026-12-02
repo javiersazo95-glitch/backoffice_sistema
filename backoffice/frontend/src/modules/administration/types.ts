@@ -460,14 +460,16 @@ export interface AdvertisingOrdersResponse {
   fichasVendidas: number;
 }
 
-/** Un cobro de implementación o mensualidad de una tienda, con su IVA y el costo de Flow (I7). */
+/** Un cobro de implementación, inscripción o mensualidad de una tienda o un taller, con su IVA y el costo de Flow (I7 e I16). */
 export interface IngresoPlan {
   id: number;
   codigo: string;
   fecha: string;
-  proveedorId: number;
+  /** Nulo en los cobros de talleres. */
+  proveedorId?: number | null;
   tienda?: string | null;
-  concepto: 'IMPLEMENTACION' | 'MENSUALIDAD';
+  concepto: 'IMPLEMENTACION' | 'INSCRIPCION' | 'MENSUALIDAD';
+  perfil?: 'TIENDA' | 'TALLER';
   montoPagado: number;
   comisionPasarela: number;
   ivaVenta: number;

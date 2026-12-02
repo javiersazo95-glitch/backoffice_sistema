@@ -86,9 +86,9 @@ export function buildCashEntries(
       id: plan.codigo,
       type: 'plan',
       date: plan.fecha,
-      concept: `${plan.concepto === 'IMPLEMENTACION' ? 'Implementación' : 'Mensualidad'} del plan`,
-      buyer: plan.tienda ?? 'Tienda',
-      sellerOrPack: plan.tienda ?? 'Tienda',
+      concept: `${etiquetaConceptoPlan(plan.concepto)} del plan${plan.perfil === 'TALLER' ? ' de taller' : ''}`,
+      buyer: plan.tienda ?? (plan.perfil === 'TALLER' ? 'Taller' : 'Tienda'),
+      sellerOrPack: plan.tienda ?? (plan.perfil === 'TALLER' ? 'Taller' : 'Tienda'),
       sellerFounder: false,
       totalSale: plan.montoPagado,
       commissionOrDeduction: `IVA de la venta (-${formatMoney(plan.ivaVenta)}) · Flow sin IVA (-${formatMoney(plan.comisionPasarela - plan.ivaPasarela)})${plan.costoFlowPendiente ? ' · costo de Flow por confirmar' : ''}`,
@@ -99,6 +99,11 @@ export function buildCashEntries(
     }));
 
   return [...pedidosEntries, ...publicidadEntries, ...planEntries].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Nombre de lo que se cobró en un plan, para las listas de Caja y socios. */
+export function etiquetaConceptoPlan(concepto: 'IMPLEMENTACION' | 'INSCRIPCION' | 'MENSUALIDAD'): string {
+  return concepto === 'IMPLEMENTACION' ? 'Implementación' : concepto === 'INSCRIPCION' ? 'Inscripción' : 'Mensualidad';
 }
 
 /** Rótulo del origen de un ingreso en las listas de Caja y socios. */

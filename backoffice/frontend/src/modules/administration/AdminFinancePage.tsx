@@ -92,7 +92,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Role } from '@/types/auth';
 import Badge from '@/components/shared/Badge';
 import { KpiTile, ActionQueue, InsightList, MiniBars, DashboardSection } from '@/components/dashboard/kit';
-import { buildCashEntries, etiquetaIngreso, summarizeCash } from './cash';
+import { buildCashEntries, etiquetaConceptoPlan, etiquetaIngreso, summarizeCash } from './cash';
 import { buildAdminInsights } from './admin.insights';
 import { RecordCard, RecordList, EmptyState } from '@/components/mobile';
 
@@ -1308,8 +1308,8 @@ function AdminFinancePageContent() {
       id: plan.codigo,
       type: 'plan',
       date: plan.fecha,
-      concept: `${plan.concepto === 'IMPLEMENTACION' ? 'Implementación' : 'Mensualidad'} del plan`,
-      sellerOrPack: plan.tienda ?? 'Tienda',
+      concept: `${etiquetaConceptoPlan(plan.concepto)} del plan${plan.perfil === 'TALLER' ? ' de taller' : ''}`,
+      sellerOrPack: plan.tienda ?? (plan.perfil === 'TALLER' ? 'Taller' : 'Tienda'),
       sellerFounder: false,
       commissionLabel: `IVA de la venta (-${formatMoney(plan.ivaVenta)}) · Flow sin IVA (-${formatMoney(plan.comisionPasarela - plan.ivaPasarela)})${plan.costoFlowPendiente ? ' · costo de Flow por confirmar' : ''}`,
       gatewayFee: plan.comisionPasarela,

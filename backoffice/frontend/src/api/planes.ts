@@ -79,8 +79,13 @@ export async function aplicarAccionPlan(proveedorId: number, accion: AccionPlan,
 }
 
 /** Lo que hay que tipear en el Portal MIPYME para emitir el documento de un cobro. */
-export async function getSugerenciaDocumentoCobro(cobroId: number) {
-  const { data } = await apiClient.get<SugerenciaDocumentoCobro>(`/administration/cobros-tienda/${cobroId}/documento/sugerencia`);
+export type PerfilCobro = 'tienda' | 'taller';
+
+/** Los cobros de tiendas y de talleres tienen el mismo recorrido (I7 e I16/T5), cada uno en su ruta. */
+const rutaCobros = (perfil: PerfilCobro) => (perfil === 'taller' ? '/administration/cobros-taller' : '/administration/cobros-tienda');
+
+export async function getSugerenciaDocumentoCobro(cobroId: number, perfil: PerfilCobro = 'tienda') {
+  const { data } = await apiClient.get<SugerenciaDocumentoCobro>(`${rutaCobros(perfil)}/${cobroId}/documento/sugerencia`);
   return data;
 }
 
@@ -88,15 +93,15 @@ export async function getSugerenciaDocumentoCobro(cobroId: number) {
  * Carga el documento emitido y se lo despacha a la tienda. El `Content-Type` es obligatorio: sin él axios
  * serializa el FormData a JSON y el PDF no sale del navegador (mismo cuidado que las recargas de Monedas).
  */
-export async function registrarDocumentoCobro(cobroId: number, form: FormData): Promise<void> {
-  await apiClient.post(`/administration/cobros-tienda/${cobroId}/documento`, form, {
+export async function registrarDocumentoCobro(cobroId: number, form: FormData, perfil: PerfilCobro = 'tienda'): Promise<void> {
+  await apiClient.post(`${rutaCobros(perfil)}/${cobroId}/documento`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 }
 
 /** Enlace de descarga de un solo uso del documento ya cargado. */
-export async function getUrlDocumentoCobro(cobroId: number) {
-  const { data } = await apiClient.get<{ url: string }>(`/administration/cobros-tienda/${cobroId}/documento/url`);
+export async function getUrlDocumentoCobro(cobroId: number, perfil: PerfilCobro = 'tienda') {
+  const { data } = await apiClient.get<{ url: string }>(`${rutaCobros(perfil)}/${cobroId}/documento/url`);
   return data.url;
 }
 
@@ -176,5 +181,41 @@ export async function guardarPreciosTiendas(cuerpo: CambioPreciosTiendas) {
 
 export async function guardarPreciosTalleres(cuerpo: CambioPreciosTalleres) {
   const { data } = await apiClient.put<PreciosPlanes>('/backoffice/planes/precios/talleres', cuerpo);
+  return data;
+}
+
+export type EstadoPlanTaller = 'PRUEBA' | 'ACTIVA' | 'IMPAGA' | 'PAUSADA';
+
+export interface CobroPlanTaller {
+  id: number;
+  concepto: 'INSCRIPCION' | 'MENSUALIDAD';
+  estado: 'PENDIENTE' | 'PAGADO' | 'RECHAZADO' | 'ANULADO';
+  monto: number;
+  fecha?: string | null;
+  periodoDesde?: string | null;
+  periodoHasta?: string | null;
+  /** Pagado y sin factura o boleta emitida. */
+  porFacturar: boolean;
+  documentoTipo?: 'FACTURA' | 'BOLETA' | null;
+  documentoFolio?: string | null;
+}
+
+/** El plan de un taller en su ficha (I16): vacío el estado si nunca lo activó. */
+export interface PlanTaller {
+  usuarioId: number;
+  estado?: EstadoPlanTaller | null;
+  mensualidad?: number | null;
+  primerCobro?: string | null;
+  plazoHasta?: string | null;
+  dentroCupo?: boolean | null;
+  tarjeta?: string | null;
+  activadaAt?: string | null;
+  bajaMotivo?: string | null;
+  bajaSolicitadaAt?: string | null;
+  cobros: CobroPlanTaller[];
+}
+
+export async function getPlanTaller(usuarioId: number) {
+  const { data } = await apiClient.get<PlanTaller>(`/sellers/workshops/${usuarioId}/plan`);
   return data;
 }

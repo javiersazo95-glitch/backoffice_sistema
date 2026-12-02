@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import PlanTaller from './PlanTaller';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getWorkshopDetail, reactivateWorkshop, suspendWorkshop } from '@/api/workshops';
 import { downloadServiceDocument, viewServiceDocument } from '@/api/capturers';
@@ -309,6 +310,8 @@ export default function WorkshopProfileModal({ workshop, onClose, initialTab = '
             {detail?.notasRevision && (
               <p className="row-sub"><strong>Notas de la revisión:</strong> {detail.notasRevision}</p>
             )}
+
+            {workshopId > 0 ? <PlanTaller key={`plan-${workshopId}`} usuarioId={workshopId} /> : null}
 
             <section className="seller-profile-content-grid">
               {detail && (
