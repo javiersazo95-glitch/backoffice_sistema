@@ -117,3 +117,64 @@ export async function getGuiaInicioTienda(proveedorId: number) {
   const { data } = await apiClient.get<GuiaInicio>(`/sellers/${proveedorId}/guia-inicio`);
   return data;
 }
+
+export interface PreciosTiendas {
+  codigo: string;
+  nombre: string;
+  moneda: string;
+  implementacion: number;
+  mensualidad: number;
+  mesesGratis: number;
+  cupoMesesGratis: number;
+  diasGratisFueraCupo: number;
+  garantiaMeses: number;
+  cupoUsado: number;
+}
+
+export interface PreciosTalleres {
+  moneda: string;
+  activo: boolean;
+  inscripcion: number;
+  mensualidad: number;
+  mesesGratis: number;
+  cupo: number;
+}
+
+export interface PreciosPlanes {
+  tiendas: PreciosTiendas;
+  talleres: PreciosTalleres;
+}
+
+export interface CambioPreciosTiendas {
+  implementacion: number;
+  mensualidad: number;
+  mesesGratis: number;
+  cupoMesesGratis: number;
+  diasGratisFueraCupo: number;
+  garantiaMeses: number;
+  motivo: string;
+}
+
+export interface CambioPreciosTalleres {
+  inscripcion: number;
+  mensualidad: number;
+  mesesGratis: number;
+  cupo: number;
+  motivo: string;
+}
+
+/** Precios vigentes de los planes de tiendas y de talleres (solo super administrador). */
+export async function getPreciosPlanes() {
+  const { data } = await apiClient.get<PreciosPlanes>('/backoffice/planes/precios');
+  return data;
+}
+
+export async function guardarPreciosTiendas(cuerpo: CambioPreciosTiendas) {
+  const { data } = await apiClient.put<PreciosPlanes>('/backoffice/planes/precios/tiendas', cuerpo);
+  return data;
+}
+
+export async function guardarPreciosTalleres(cuerpo: CambioPreciosTalleres) {
+  const { data } = await apiClient.put<PreciosPlanes>('/backoffice/planes/precios/talleres', cuerpo);
+  return data;
+}
