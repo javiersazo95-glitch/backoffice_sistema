@@ -12,6 +12,7 @@ import { resolveProfileImageUrl } from '@/api/client';
 import SituacionTributariaTienda from '@/components/cumplimiento/SituacionTributariaTienda';
 import ImagenesTienda from './ImagenesTienda';
 import PlanTienda from './PlanTienda';
+import GuiaInicioTienda from './GuiaInicioTienda';
 
 interface SellerProfileModalProps {
   isOpen: boolean;
@@ -836,6 +837,8 @@ export default function SellerProfileModal({
               </section>
 
               <PlanTienda key={`plan-${seller.id}`} sellerId={seller.id} />
+
+              <GuiaInicioTienda key={`guia-${seller.id}`} sellerId={seller.id} />
 
               <ImagenesTienda
                 key={seller.id}

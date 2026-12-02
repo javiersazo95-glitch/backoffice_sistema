@@ -99,3 +99,21 @@ export async function getUrlDocumentoCobro(cobroId: number) {
   const { data } = await apiClient.get<{ url: string }>(`/administration/cobros-tienda/${cobroId}/documento/url`);
   return data.url;
 }
+
+export interface PasoGuiaInicio {
+  clave: string;
+  titulo: string;
+  completo: boolean;
+}
+
+export interface GuiaInicio {
+  completados: number;
+  total: number;
+  pasos: PasoGuiaInicio[];
+}
+
+/** Guía de inicio de una tienda (I10): los pasos que lleva y los que le faltan. */
+export async function getGuiaInicioTienda(proveedorId: number) {
+  const { data } = await apiClient.get<GuiaInicio>(`/sellers/${proveedorId}/guia-inicio`);
+  return data;
+}
