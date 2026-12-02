@@ -213,9 +213,43 @@ export interface PlanTaller {
   bajaMotivo?: string | null;
   bajaSolicitadaAt?: string | null;
   cobros: CobroPlanTaller[];
+  acciones: { darPlazo: boolean; extender: boolean; plazoDias: number; mesesMaximos: number };
 }
 
 export async function getPlanTaller(usuarioId: number) {
   const { data } = await apiClient.get<PlanTaller>(`/sellers/workshops/${usuarioId}/plan`);
   return data;
+}
+
+/** Dar plazo o sumar meses sin mensualidad al plan de un taller (solo super administrador, con motivo). */
+export async function aplicarAccionPlanTaller(usuarioId: number, accion: AccionPlan, cuerpo: { motivo: string; meses?: number }) {
+  const { data } = await apiClient.post<PlanTaller>(`/backoffice/planes/talleres/${usuarioId}/${accion}`, cuerpo);
+  return data;
+}
+
+/** Un cobro pagado al que aún falta emitirle su factura o boleta, de una tienda o de un taller. */
+export interface CobroPorFacturar {
+  cobroId: number;
+  perfil: PerfilCobro;
+  /** Proveedor (tienda) o usuario (taller). */
+  duenoId: number;
+  nombre: string | null;
+  concepto: 'IMPLEMENTACION' | 'INSCRIPCION' | 'MENSUALIDAD';
+  total: number;
+  pagadoAt: string | null;
+}
+
+type FilaTienda = { cobroId: number; proveedorId: number; tienda: string | null; concepto: CobroPorFacturar['concepto']; total: number; pagadoAt: string | null };
+type FilaTaller = { cobroId: number; usuarioId: number; taller: string | null; concepto: CobroPorFacturar['concepto']; total: number; pagadoAt: string | null };
+
+/** Junta los pendientes de tiendas y de talleres, el pago más antiguo primero. */
+export async function getCobrosPorFacturar(): Promise<CobroPorFacturar[]> {
+  const [tiendas, talleres] = await Promise.all([
+    apiClient.get<FilaTienda[]>('/administration/cobros-tienda/por-facturar'),
+    apiClient.get<FilaTaller[]>('/administration/cobros-taller/por-facturar'),
+  ]);
+  return [
+    ...tiendas.data.map((f) => ({ cobroId: f.cobroId, perfil: 'tienda' as const, duenoId: f.proveedorId, nombre: f.tienda, concepto: f.concepto, total: f.total, pagadoAt: f.pagadoAt })),
+    ...talleres.data.map((f) => ({ cobroId: f.cobroId, perfil: 'taller' as const, duenoId: f.usuarioId, nombre: f.taller, concepto: f.concepto, total: f.total, pagadoAt: f.pagadoAt })),
+  ].sort((a, b) => (a.pagadoAt ?? '').localeCompare(b.pagadoAt ?? ''));
 }

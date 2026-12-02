@@ -46,6 +46,7 @@ function Formulario({ cobro, sugerencia, sellerId, perfil, onListo, onCancelar }
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [perfil === 'taller' ? 'taller-plan' : 'seller-plan', sellerId] });
       queryClient.invalidateQueries({ queryKey: ['planes-resumen'] });
+      queryClient.invalidateQueries({ queryKey: ['cobros-por-facturar'] });
       showToast('Documento registrado. Se envió a la tienda.');
       onListo();
     },

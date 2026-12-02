@@ -12,6 +12,7 @@ import * as capturersApi from '@/api/capturers';
 import { getResumenPlanes } from '@/api/planes';
 import Badge from '@/components/shared/Badge';
 import PreciosPlanes from '@/components/planes/PreciosPlanes';
+import PorFacturar from '@/components/planes/PorFacturar';
 import { ESTADOS_PLAN } from '@/utils/planes';
 import { abrirFichaTienda } from '@/utils/fichas';
 import type { BackofficeArea, BackofficePermission, BackofficePermissionSlot } from '@/types/auth';
@@ -685,7 +686,8 @@ export default function PermissionsConfigPage() {
                     ['Con deuda', resumenPlanes.conDeuda],
                     ['Por facturar', resumenPlanes.porFacturar],
                   ] as const).map(([titulo, valor]) => (
-                    <div key={titulo} style={{ display: 'grid', gap: 4, padding: '12px 14px' }}>
+                    <div key={titulo} style={{ display: 'grid', gap: 4, padding: '12px 14px', cursor: titulo === 'Por facturar' ? 'pointer' : undefined }}
+                      onClick={titulo === 'Por facturar' ? () => document.getElementById('por-facturar')?.scrollIntoView({ behavior: 'smooth' }) : undefined}>
                       <span className="muted">{titulo}</span>
                       <strong style={{ fontSize: 20 }}>{valor}</strong>
                     </div>
@@ -696,6 +698,8 @@ export default function PermissionsConfigPage() {
                 ) : null}
               </>
             ) : null}
+
+            <PorFacturar />
 
             <PreciosPlanes />
 
