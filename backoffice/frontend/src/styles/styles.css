@@ -15993,7 +15993,20 @@ button:disabled {
 }
 
 .seller-profile-modal--pagina .seller-profile-layout {
-  padding-top: 16px;
+  padding-top: 12px;
+}
+
+.seller-profile-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 0;
+}
+
+.seller-profile-barra .boton-volver {
+  margin-bottom: 0;
+  flex-shrink: 0;
 }
 
 /* En su pagina la tarjeta de la tienda va a la izquierda y acompaña al bajar por sus datos. */

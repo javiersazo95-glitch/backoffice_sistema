@@ -12,6 +12,7 @@ import { resolveProfileImageUrl } from '@/api/client';
 import SituacionTributariaTienda from '@/components/cumplimiento/SituacionTributariaTienda';
 import ImagenesTienda from './ImagenesTienda';
 import PlanTienda from './PlanTienda';
+import BotonVolver from '@/components/shared/BotonVolver';
 import GuiaInicioTienda from './GuiaInicioTienda';
 
 interface SellerProfileModalProps {
@@ -737,13 +738,26 @@ export default function SellerProfileModal({
               <UiIcon name="close" />
             </button>
           )}
-          <div className="seller-profile-layout">
-            <aside className="seller-profile-sidebar">
+          {/* En su página, las migas y «Volver» van dentro de la ficha, sobre las dos columnas: así quedan alineadas. */}
+          {comoPagina ? (
+            <div className="seller-profile-barra">
               <div className="seller-profile-breadcrumbs">
-                {comoPagina ? <a href={`${import.meta.env.BASE_URL}confianza/sellers`}>Tiendas</a> : <span>Tiendas</span>}
+                <a href={`${import.meta.env.BASE_URL}confianza/sellers`}>Tiendas</a>
                 <UiIcon name="arrowRight" />
                 <strong><FounderSellerName name={seller.storeName} founder={seller.founder} /></strong>
               </div>
+              <BotonVolver listado="/confianza/sellers" />
+            </div>
+          ) : null}
+          <div className="seller-profile-layout">
+            <aside className="seller-profile-sidebar">
+              {comoPagina ? null : (
+                <div className="seller-profile-breadcrumbs">
+                  <span>Tiendas</span>
+                  <UiIcon name="arrowRight" />
+                  <strong><FounderSellerName name={seller.storeName} founder={seller.founder} /></strong>
+                </div>
+              )}
 
               <div className="seller-profile-card">
                 <div className={`seller-profile-avatar logo-${seller.id % 8}`}>

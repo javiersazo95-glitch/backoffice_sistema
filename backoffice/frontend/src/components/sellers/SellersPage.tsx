@@ -639,7 +639,8 @@ export default function SellersPage({ tiendaId }: { tiendaId?: number } = {}) {
     <>
       {tiendaId ? (
         <>
-          <BotonVolver listado="/confianza/sellers" />
+          {/* Con la ficha cargada, «Volver» va dentro de ella; mientras tanto, aquí. */}
+          {sellerDetail ? null : <BotonVolver listado="/confianza/sellers" />}
           {isDetailError ? <QueryErrorNotice error={detailError} what="la tienda" onRetry={refetchDetail} />
             : !sellerDetail ? <p className="row-sub">Cargando la tienda…</p> : null}
         </>

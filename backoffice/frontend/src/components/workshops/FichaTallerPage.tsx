@@ -26,7 +26,8 @@ export default function FichaTallerPage() {
 
   return (
     <>
-      <BotonVolver listado={LISTADO} />
+      {/* Con la ficha cargada, «Volver» va dentro de ella; mientras tanto, aquí. */}
+      {taller ? null : <BotonVolver listado={LISTADO} />}
       {isError ? <QueryErrorNotice error={error} what="el taller" onRetry={refetch} />
         : !data ? <p className="row-sub">Cargando el taller…</p>
           : !taller ? <p className="row-sub">Ese taller no existe.</p>

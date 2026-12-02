@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import PlanTaller from './PlanTaller';
+import BotonVolver from '@/components/shared/BotonVolver';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getWorkshopDetail, reactivateWorkshop, suspendWorkshop } from '@/api/workshops';
 import { downloadServiceDocument, viewServiceDocument } from '@/api/capturers';
@@ -205,13 +206,26 @@ export default function WorkshopProfileModal({ workshop, onClose, initialTab = '
             <UiIcon name="close" />
           </button>
         )}
-        <div className="seller-profile-layout">
-          <aside className="seller-profile-sidebar">
+        {/* En su página, las migas y «Volver» van dentro de la ficha, sobre las dos columnas: así quedan alineadas. */}
+        {comoPagina ? (
+          <div className="seller-profile-barra">
             <div className="seller-profile-breadcrumbs">
-              {comoPagina ? <a href={`${import.meta.env.BASE_URL}confianza/sellers?tab=talleres`}>Talleres</a> : <span>Talleres</span>}
+              <a href={`${import.meta.env.BASE_URL}confianza/sellers?tab=talleres`}>Talleres</a>
               <UiIcon name="arrowRight" />
               <strong>{summary.nombreNegocio}</strong>
             </div>
+            <BotonVolver listado="/confianza/sellers?tab=talleres" />
+          </div>
+        ) : null}
+        <div className="seller-profile-layout">
+          <aside className="seller-profile-sidebar">
+            {comoPagina ? null : (
+              <div className="seller-profile-breadcrumbs">
+                <span>Talleres</span>
+                <UiIcon name="arrowRight" />
+                <strong>{summary.nombreNegocio}</strong>
+              </div>
+            )}
 
             <div className="seller-profile-card">
               <div className={`seller-profile-avatar logo-${summary.id % 8}`}>
