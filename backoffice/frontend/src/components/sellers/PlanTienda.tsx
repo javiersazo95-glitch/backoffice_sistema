@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { aplicarAccionPlan, getPlanTienda, getUrlDocumentoCobro, type AccionPlan, type CobroPlan } from '@/api/planes';
 import EmitirDocumentoCobro from './EmitirDocumentoCobro';
 import Badge from '@/components/shared/Badge';
+import ProfilePagination from '@/components/shared/ProfilePagination';
 import { showToast } from '@/components/layout/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { useLista } from '@/hooks/useRemoteConfig';
@@ -12,6 +13,7 @@ import { ESTADOS_PLAN } from '@/utils/planes';
 const MIN_MOTIVO = 10;
 const MAX_MOTIVO = 300;
 const OTRO = 'otro';
+const COBROS_POR_PAGINA = 5;
 const CAMPO = { boxSizing: 'border-box', padding: 10, border: '1px solid #cbd5e1', borderRadius: 10, font: 'inherit', background: '#fff' } as const;
 
 const COBRO_ESTADO: Record<CobroPlan['estado'], { etiqueta: string; color: string }> = {
@@ -64,6 +66,7 @@ export default function PlanTienda({ sellerId }: { sellerId: number }) {
     : accion ? motivos[accion].find((opcion) => opcion.valor === elegido)?.etiqueta ?? '' : '';
   const [meses, setMeses] = useState(1);
   const [verConvenio, setVerConvenio] = useState(false);
+  const [pagina, setPagina] = useState(0);
   const [facturando, setFacturando] = useState<CobroPlan | null>(null);
   const { data: plan, isLoading, isError } = useQuery({ queryKey: ['seller-plan', sellerId], queryFn: () => getPlanTienda(sellerId) });
 
@@ -94,6 +97,10 @@ export default function PlanTienda({ sellerId }: { sellerId: number }) {
     }
   };
 
+  // La actualización del plan puede traer menos cobros: la página nunca queda fuera de rango.
+  const totalPaginas = Math.ceil(plan.cobros.length / COBROS_POR_PAGINA);
+  const paginaActual = Math.min(pagina, Math.max(totalPaginas - 1, 0));
+  const cobrosVisibles = plan.cobros.slice(paginaActual * COBROS_POR_PAGINA, (paginaActual + 1) * COBROS_POR_PAGINA);
   const estado = ESTADOS_PLAN[plan.estado];
   const { acciones } = plan;
   const puedeAdministrar = user?.role === Role.SUPER_ADMIN;
@@ -132,7 +139,7 @@ export default function PlanTienda({ sellerId }: { sellerId: number }) {
           <table className="wide-table seller-profile-table">
             <thead><tr><th>Concepto</th><th>Fecha</th><th>Período</th><th>Monto</th><th>Estado</th><th>Documento</th></tr></thead>
             <tbody>
-              {plan.cobros.map((cobro, posicion) => (
+              {cobrosVisibles.map((cobro, posicion) => (
                 <tr key={`${cobro.concepto}-${cobro.fecha}-${posicion}`}>
                   <td>{cobro.concepto === 'IMPLEMENTACION' ? 'Implementación' : 'Mensualidad'}</td>
                   <td>{fecha(cobro.fecha)}</td>
@@ -155,6 +162,7 @@ export default function PlanTienda({ sellerId }: { sellerId: number }) {
               ))}
             </tbody>
           </table>
+          <ProfilePagination page={paginaActual} totalPages={totalPaginas} onPageChange={setPagina} />
         </div>
       ) : null}
 

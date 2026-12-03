@@ -6,6 +6,7 @@ import {
 } from '@/api/planes';
 import EmitirDocumentoCobro from '@/components/sellers/EmitirDocumentoCobro';
 import Badge from '@/components/shared/Badge';
+import ProfilePagination from '@/components/shared/ProfilePagination';
 import { showToast } from '@/components/layout/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { useLista } from '@/hooks/useRemoteConfig';
@@ -28,6 +29,7 @@ const COBRO_ESTADO: Record<CobroPlanTaller['estado'], { etiqueta: string; color:
 const MIN_MOTIVO = 10;
 const MAX_MOTIVO = 300;
 const OTRO = 'otro';
+const COBROS_POR_PAGINA = 5;
 const CAMPO = { boxSizing: 'border-box', padding: 10, border: '1px solid #cbd5e1', borderRadius: 10, font: 'inherit', background: '#fff' } as const;
 
 /** Respaldo si el mantenedor aún no entrega las listas `MOTIVO_PLAN_*` (las mismas de las tiendas). */
@@ -67,6 +69,7 @@ export default function PlanTaller({ usuarioId }: { usuarioId: number }) {
   const [elegido, setElegido] = useState('');
   const [escrito, setEscrito] = useState('');
   const [meses, setMeses] = useState(1);
+  const [pagina, setPagina] = useState(0);
   const motivos = { plazo: useLista('MOTIVO_PLAN_PLAZO', MOTIVOS_PLAZO), extender: useLista('MOTIVO_PLAN_EXTENDER', MOTIVOS_EXTENDER) };
   // Las etiquetas hablan de la tienda: se leen como taller en esta ficha.
   const opciones = (cual: AccionPlan) => motivos[cual].map((o) => ({ ...o, etiqueta: o.etiqueta.replace(/la tienda/gi, 'el taller') }));
@@ -89,6 +92,10 @@ export default function PlanTaller({ usuarioId }: { usuarioId: number }) {
   // Sin plan ni cobros no hay nada que mostrar: el taller sigue con el servicio de siempre.
   if (!plan.estado && plan.cobros.length === 0) return null;
 
+  // La actualización del plan puede traer menos cobros: la página nunca queda fuera de rango.
+  const totalPaginas = Math.ceil(plan.cobros.length / COBROS_POR_PAGINA);
+  const paginaActual = Math.min(pagina, Math.max(totalPaginas - 1, 0));
+  const cobrosVisibles = plan.cobros.slice(paginaActual * COBROS_POR_PAGINA, (paginaActual + 1) * COBROS_POR_PAGINA);
   const estado = plan.estado ? ESTADOS[plan.estado] : null;
   const { acciones } = plan;
   const textos: Record<AccionPlan, { boton: string; efecto: string }> = {
@@ -130,7 +137,7 @@ export default function PlanTaller({ usuarioId }: { usuarioId: number }) {
           <table className="wide-table seller-profile-table">
             <thead><tr><th>Concepto</th><th>Fecha</th><th>Período</th><th>Monto</th><th>Estado</th><th>Documento</th></tr></thead>
             <tbody>
-              {plan.cobros.map((cobro) => (
+              {cobrosVisibles.map((cobro) => (
                 <tr key={cobro.id}>
                   <td>{cobro.concepto === 'INSCRIPCION' ? 'Inscripción' : 'Mensualidad'}</td>
                   <td>{fecha(cobro.fecha)}</td>
@@ -153,6 +160,7 @@ export default function PlanTaller({ usuarioId }: { usuarioId: number }) {
               ))}
             </tbody>
           </table>
+          <ProfilePagination page={paginaActual} totalPages={totalPaginas} onPageChange={setPagina} />
         </div>
       ) : null}
 

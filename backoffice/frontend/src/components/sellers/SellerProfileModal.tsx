@@ -11,6 +11,7 @@ import FounderSellerName from '@/components/shared/FounderSellerName';
 import { resolveProfileImageUrl } from '@/api/client';
 import SituacionTributariaTienda from '@/components/cumplimiento/SituacionTributariaTienda';
 import ImagenesTienda from './ImagenesTienda';
+import ProfilePagination from '@/components/shared/ProfilePagination';
 import PlanTienda from './PlanTienda';
 import BotonVolver from '@/components/shared/BotonVolver';
 import GuiaInicioTienda from './GuiaInicioTienda';
@@ -139,22 +140,6 @@ function InfoStat({
       <span>{label}</span>
       <strong>{value}</strong>
       {sub ? <small>{sub}</small> : null}
-    </div>
-  );
-}
-
-function ProfilePagination({ page, totalPages, onPageChange }: { page: number; totalPages: number; onPageChange: (page: number) => void }) {
-  if (totalPages <= 1) return null;
-
-  return (
-    <div className="pagination compact-pagination seller-profile-pagination">
-      <div className="page-buttons">
-        <button className="page-button page-prev" type="button" onClick={() => onPageChange(page - 1)} disabled={page === 0} aria-label="Página anterior"><UiIcon name="arrowRight" /></button>
-        {Array.from({ length: totalPages }, (_, index) => index).map((item) => (
-          <button key={item} className={`page-button ${item === page ? 'active' : ''}`} type="button" onClick={() => onPageChange(item)}>{item + 1}</button>
-        ))}
-        <button className="page-button" type="button" onClick={() => onPageChange(page + 1)} disabled={page === totalPages - 1} aria-label="Página siguiente"><UiIcon name="arrowRight" /></button>
-      </div>
     </div>
   );
 }
