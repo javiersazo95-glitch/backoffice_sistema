@@ -27,6 +27,8 @@ function Formulario({ cobro, sugerencia, sellerId, perfil, onListo, onCancelar }
   const [archivo, setArchivo] = useState<File | null>(null);
 
   const esFactura = tipo === 'FACTURA';
+  // El SII exige giro y direccion del receptor en toda factura: se muestran para copiarlos y se avisa si faltan.
+  const faltan = [!sugerencia.giro?.trim() && 'el giro', !sugerencia.direccion?.trim() && 'la dirección'].filter(Boolean);
   const rutOk = !esFactura || validateRut(rut);
   const folioOk = /^\d{1,10}$/.test(folio.trim());
   const pdfOk = archivo != null && archivo.size <= MAX_PDF && /\.pdf$/i.test(archivo.name);
@@ -47,7 +49,7 @@ function Formulario({ cobro, sugerencia, sellerId, perfil, onListo, onCancelar }
       queryClient.invalidateQueries({ queryKey: [perfil === 'taller' ? 'taller-plan' : 'seller-plan', sellerId] });
       queryClient.invalidateQueries({ queryKey: ['planes-resumen'] });
       queryClient.invalidateQueries({ queryKey: ['cobros-por-facturar'] });
-      showToast('Documento registrado. Se envió a la tienda.');
+      showToast(`Documento registrado. Se envió ${perfil === 'taller' ? 'al taller' : 'a la tienda'}.`);
       onListo();
     },
     onError: (error: { response?: { data?: { message?: string } } }) => {
@@ -75,6 +77,16 @@ function Formulario({ cobro, sugerencia, sellerId, perfil, onListo, onCancelar }
             style={{ ...CAMPO, width: 220, borderColor: rut && !rutOk ? '#dc2626' : '#cbd5e1' }} />
           <input value={razonSocial} onChange={(e) => setRazonSocial(e.target.value)} maxLength={200} placeholder="Razón social"
             aria-label="Razón social" style={{ ...CAMPO, width: '100%' }} />
+          <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 14px', alignItems: 'baseline', margin: 0 }}>
+            <dt className="row-sub">Giro</dt><dd style={{ margin: 0 }}>{sugerencia.giro?.trim() || 'Sin dato'}</dd>
+            <dt className="row-sub">Dirección</dt><dd style={{ margin: 0 }}>{sugerencia.direccion?.trim() || 'Sin dato'}</dd>
+            <dt className="row-sub">Correo</dt><dd style={{ margin: 0 }}>{sugerencia.email || 'Sin dato'}</dd>
+          </dl>
+          {faltan.length > 0 && (
+            <span className="row-sub" role="alert" style={{ color: '#dc2626' }}>
+              Falta {faltan.join(' y ')} para la factura: pídelo antes de emitirla en el SII.
+            </span>
+          )}
         </>
       ) : null}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -83,8 +95,16 @@ function Formulario({ cobro, sugerencia, sellerId, perfil, onListo, onCancelar }
         <input type="date" value={emision} max={hoyChile()} onChange={(e) => setEmision(e.target.value)}
           aria-label="Fecha de emisión" style={{ ...CAMPO, width: 170 }} />
       </div>
-      <input type="file" accept="application/pdf,.pdf" aria-label="PDF del documento"
-        onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        <label className="secondary-button" style={{ cursor: 'pointer', position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+          {archivo ? 'Cambiar PDF' : 'Adjuntar PDF'}
+          {/* Invisible pero encima del boton: asi conserva el foco del teclado y abre el selector. */}
+          <input type="file" accept="application/pdf,.pdf" aria-label="PDF del documento"
+            onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }} />
+        </label>
+        <span className="row-sub">{archivo ? archivo.name : 'Ningún archivo'}</span>
+      </div>
       {archivo && !pdfOk ? <span className="row-sub" style={{ color: '#dc2626' }}>Debe ser un PDF de hasta 10 MB.</span> : null}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button type="button" className="primary-button" disabled={!listo || guardar.isPending} onClick={() => guardar.mutate()}>
