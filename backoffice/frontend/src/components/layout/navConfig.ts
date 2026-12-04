@@ -92,7 +92,7 @@ export const navSections: NavSection[] = [
       { path: '/confianza/captadores', label: 'Captadores', badge: 0, icon: 'users' },
       // 25-nov: fichas completadas por el codigo del fabricante (verificar, corregir, equivalencias).
       { path: '/confianza/fichas', label: 'Fichas por código', shortLabel: 'Fichas', badge: 0, icon: 'clipboard' },
-      { path: '/confianza/reports', label: 'Reportes', badge: 0, icon: 'flag' },
+      { path: '/confianza/reports', label: 'Gestión Comunidad', badge: 0, icon: 'handshake' },
       { path: '/confianza/feedback', label: 'Feedback', badge: 0, icon: 'message' },
     ],
   },

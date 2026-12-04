@@ -16,6 +16,9 @@ import UiIcon from '@/components/shared/UiIcon';
 import type { FallaReportType, OpinionReportType, ReportObjectType, ReportResponse } from '@/types/report';
 import OpinionModerationPanel from './OpinionModerationPanel';
 import FallaModerationPanel from './FallaModerationPanel';
+import ComunidadModerationPanel from './ComunidadModerationPanel';
+import ComunidadPublicacionesPanel from './ComunidadPublicacionesPanel';
+import ComunidadConcursosPanel from './ComunidadConcursosPanel';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RecordCard, RecordList, EmptyState, FilterSheet, FilterTrigger } from '@/components/mobile';
 import { countActiveFilters } from '@/utils/filters';
@@ -32,6 +35,8 @@ const OBJECT_TYPE_META: Record<ReportObjectType, { label: string; tone: string }
   TALLER_OPINION: { label: 'Opinión de taller', tone: 'red' },
   FALLA: { label: 'Falla', tone: 'amber' },
   FALLA_COMENTARIO: { label: 'Comentario de falla', tone: 'amber' },
+  COMUNIDAD_PUBLICACION: { label: 'Publicación de comunidad', tone: 'violet' },
+  COMUNIDAD_COMENTARIO: { label: 'Comentario de comunidad', tone: 'violet' },
   OTRO: { label: 'Otro', tone: '' },
 };
 
@@ -58,11 +63,23 @@ function fallaReportType(report: ReportResponse): FallaReportType | null {
   return (tipo === 'FALLA' || tipo === 'FALLA_COMENTARIO') && report.objetoId != null ? tipo : null;
 }
 
-const isModerable = (report: ReportResponse) => !!(opinionReportType(report) || fallaReportType(report));
+/** Reportes sobre la Comunidad: ocultar, restaurar, destacar o suspender al autor desde el detalle. */
+function comunidadReportType(report: ReportResponse): 'publicacion' | 'comentario' | null {
+  const tipo = reportObjectType(report);
+  if (report.objetoId == null) return null;
+  return tipo === 'COMUNIDAD_PUBLICACION' ? 'publicacion' : tipo === 'COMUNIDAD_COMENTARIO' ? 'comentario' : null;
+}
+
+const isModerable = (report: ReportResponse) =>
+  !!(opinionReportType(report) || fallaReportType(report) || comunidadReportType(report));
 const moderationLabel = (report: ReportResponse) =>
-  opinionReportType(report) ? 'Moderar opinión' : fallaReportType(report) ? 'Moderar falla' : null;
+  opinionReportType(report) ? 'Moderar opinión'
+    : fallaReportType(report) ? 'Moderar falla'
+      : comunidadReportType(report) ? 'Moderar comunidad' : null;
 
 export default function ReportsPage() {
+  // La bandeja de reportes y, aparte, todas las publicaciones de la comunidad.
+  const [vista, setVista] = useState<'reportes' | 'comunidad' | 'concursos'>('reportes');
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
   const [originFilter, setOriginFilter] = useState('');
@@ -175,6 +192,8 @@ export default function ReportsPage() {
       <option value="TALLER_OPINION">Opiniones de taller</option>
       <option value="FALLA">Fallas</option>
       <option value="FALLA_COMENTARIO">Comentarios de falla</option>
+      <option value="COMUNIDAD_PUBLICACION">Publicaciones de comunidad</option>
+      <option value="COMUNIDAD_COMENTARIO">Comentarios de comunidad</option>
     </select>
   );
   const originSelect = (
@@ -240,13 +259,26 @@ export default function ReportsPage() {
     <>
       <div className="page-header">
         <div className="page-title">
-          <h1>Reportes</h1>
-          <p>Gestión de reportes enviados desde la aplicación sobre anuncios, productos, tiendas, chats de cotización, opiniones de compradores y fallas automotrices</p>
+          <h1>Gestión Comunidad</h1>
+          <p>Gestión de reportes enviados desde la aplicación sobre anuncios, productos, tiendas, chats de cotización, opiniones de compradores, fallas automotrices y la comunidad</p>
         </div>
         <div className="header-actions">
           <AreaHomeShortcut />
         </div>
       </div>
+      <div role="tablist" aria-label="Vista" style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+        <button type="button" role="tab" aria-selected={vista === 'reportes'} className={vista === 'reportes' ? 'primary-button' : 'secondary-button'} onClick={() => setVista('reportes')}>
+          Reportes
+        </button>
+        <button type="button" role="tab" aria-selected={vista === 'comunidad'} className={vista === 'comunidad' ? 'primary-button' : 'secondary-button'} onClick={() => setVista('comunidad')}>
+          Publicaciones de la comunidad
+        </button>
+        <button type="button" role="tab" aria-selected={vista === 'concursos'} className={vista === 'concursos' ? 'primary-button' : 'secondary-button'} onClick={() => setVista('concursos')}>
+          Concursos
+        </button>
+      </div>
+      {vista === 'comunidad' ? <ComunidadPublicacionesPanel /> : vista === 'concursos' ? <ComunidadConcursosPanel /> : (
+      <>
       {isError && <QueryErrorNotice error={error} what="los reportes" onRetry={refetch} />}
 
       <section className="metric-grid compact reports-metric-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
@@ -541,6 +573,9 @@ export default function ReportsPage() {
         )}
       </div>
 
+      </>
+      )}
+
       <Modal
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
@@ -633,6 +668,13 @@ export default function ReportsPage() {
               const fallaTipo = fallaReportType(selectedReport);
               return fallaTipo && selectedReport.objetoId != null ? (
                 <FallaModerationPanel tipo={fallaTipo} objetoId={selectedReport.objetoId} />
+              ) : null;
+            })()}
+
+            {(() => {
+              const comunidadTipo = comunidadReportType(selectedReport);
+              return comunidadTipo && selectedReport.objetoId != null ? (
+                <ComunidadModerationPanel tipo={comunidadTipo} contenidoId={selectedReport.objetoId} />
               ) : null;
             })()}
 

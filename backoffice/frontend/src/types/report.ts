@@ -2,7 +2,9 @@ export type OpinionReportType = 'OPINION_PRODUCTO' | 'OPINION_TIENDA' | 'TALLER_
 
 export type FallaReportType = 'FALLA' | 'FALLA_COMENTARIO';
 
-export type ReportObjectType = 'ANUNCIO' | 'PRODUCTO' | 'TIENDA' | 'TALLER' | 'NECESIDAD_COMPRA' | 'CHAT_COTIZACION' | OpinionReportType | FallaReportType | 'OTRO';
+export type ComunidadReportType = 'COMUNIDAD_PUBLICACION' | 'COMUNIDAD_COMENTARIO';
+
+export type ReportObjectType = 'ANUNCIO' | 'PRODUCTO' | 'TIENDA' | 'TALLER' | 'NECESIDAD_COMPRA' | 'CHAT_COTIZACION' | OpinionReportType | FallaReportType | ComunidadReportType | 'OTRO';
 
 export interface ReportResponse {
   id: number;
