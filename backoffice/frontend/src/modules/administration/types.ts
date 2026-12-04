@@ -460,7 +460,29 @@ export interface AdvertisingOrdersResponse {
   fichasVendidas: number;
 }
 
-export type CashIncomeType = 'pedido' | 'publicidad';
+/** Un cobro de implementación, inscripción o mensualidad de una tienda o un taller, con su IVA y el costo de Flow (I7 e I16). */
+export interface IngresoPlan {
+  id: number;
+  codigo: string;
+  fecha: string;
+  /** Nulo en los cobros de talleres. */
+  proveedorId?: number | null;
+  tienda?: string | null;
+  concepto: 'IMPLEMENTACION' | 'INSCRIPCION' | 'MENSUALIDAD';
+  perfil?: 'TIENDA' | 'TALLER';
+  montoPagado: number;
+  comisionPasarela: number;
+  ivaVenta: number;
+  ivaPasarela: number;
+  montoNeto: number;
+  /** Flow aún no informó su costo: la ganancia podría estar sobreestimada hasta que llegue. */
+  costoFlowPendiente: boolean;
+  documentoCargado: boolean;
+  documentoTipo?: string | null;
+  documentoFolio?: string | null;
+}
+
+export type CashIncomeType = 'pedido' | 'publicidad' | 'plan';
 
 export interface CashIncomeEntry {
   id: string;
@@ -479,11 +501,12 @@ export interface CashIncomeEntry {
   originalOrder?: Order;
   originalSettlement?: Settlement;
   originalAdvertising?: AdvertisingOrder;
+  originalPlan?: IngresoPlan;
 }
 
 export interface PartnerIncomeEntry {
   id: string;
-  type: 'pedido' | 'publicidad';
+  type: 'pedido' | 'publicidad' | 'plan';
   date: string;
   concept: string;
   sellerOrPack: string;
@@ -495,6 +518,7 @@ export interface PartnerIncomeEntry {
   partnerShare: number;
   originalSettlement?: Settlement;
   originalAdvertising?: AdvertisingOrder;
+  originalPlan?: IngresoPlan;
 }
 
 

@@ -16,7 +16,8 @@ import { countActiveFilters } from '@/utils/filters';
 import { formatDate } from '@/utils/formatters';
 import { PAGE_SIZES } from '@/utils/constants';
 import type { WorkshopSummary } from '@/types/workshop';
-import WorkshopProfileModal, { type WorkshopProfileTab } from './WorkshopProfileModal';
+import type { WorkshopProfileTab } from './WorkshopProfileModal';
+import { abrirFichaTaller } from '@/utils/fichas';
 import { WORKSHOP_STATUS_OPTIONS, getWorkshopStatusLabel, getWorkshopStatusTone } from './status';
 
 const ALL = 'Todos';
@@ -38,7 +39,6 @@ export default function WorkshopsPage() {
   const [endDate, setEndDate] = useState('');
   const [page, setPage] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [selected, setSelected] = useState<{ workshop: WorkshopSummary; tab: WorkshopProfileTab } | null>(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['workshops', 'all'],
@@ -79,7 +79,7 @@ export default function WorkshopsPage() {
     setter(value);
     setPage(0);
   };
-  const open = (workshop: WorkshopSummary, tab: WorkshopProfileTab = 'reportes') => setSelected({ workshop, tab });
+  const open = (workshop: WorkshopSummary, tab: WorkshopProfileTab = 'reportes') => abrirFichaTaller(workshop.id, tab);
   const activeFilters = countActiveFilters({ startDate, endDate, status }, { status: ALL });
 
   const statusSelect = (
@@ -279,15 +279,6 @@ export default function WorkshopsPage() {
           )}
         </article>
       </section>
-
-      {selected && (
-        <WorkshopProfileModal
-          key={`${selected.workshop.id}-${selected.tab}`}
-          workshop={selected.workshop}
-          initialTab={selected.tab}
-          onClose={() => setSelected(null)}
-        />
-      )}
     </>
   );
 }

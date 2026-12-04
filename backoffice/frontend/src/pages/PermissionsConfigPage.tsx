@@ -9,6 +9,12 @@ import { showToast } from '@/components/layout/Toast';
 import * as permissionsApi from '@/api/permissions';
 import * as foundersApi from '@/api/founders';
 import * as capturersApi from '@/api/capturers';
+import { getResumenPlanes } from '@/api/planes';
+import Badge from '@/components/shared/Badge';
+import PreciosPlanes from '@/components/planes/PreciosPlanes';
+import PorFacturar from '@/components/planes/PorFacturar';
+import { ESTADOS_PLAN } from '@/utils/planes';
+import { abrirFichaTienda } from '@/utils/fichas';
 import type { BackofficeArea, BackofficePermission, BackofficePermissionSlot } from '@/types/auth';
 
 const AREA_LABELS: Record<BackofficeArea, string> = {
@@ -105,6 +111,7 @@ export default function PermissionsConfigPage() {
   const [founderSearch, setFounderSearch] = useState('');
   const [founderFilter, setFounderFilter] = useState<'ALL' | 'FOUNDER' | 'NON_FOUNDER'>('ALL');
   const [founderPage, setFounderPage] = useState(0);
+  const [planFilter, setPlanFilter] = useState('ALL');
   const [capturerSearch, setCapturerSearch] = useState('');
   const [capturerStatus, setCapturerStatus] = useState<'TODOS' | 'ACTIVOS' | 'DESACTIVADOS'>('TODOS');
 
@@ -115,8 +122,14 @@ export default function PermissionsConfigPage() {
   });
 
   const { data: founderData, isLoading: founderLoading } = useQuery({
-    queryKey: ['founder-sellers', founderSearch, founderFilter, founderPage],
-    queryFn: () => foundersApi.listFounders({ search: founderSearch || undefined, status: founderFilter, page: founderPage, size: 10 }),
+    queryKey: ['founder-sellers', founderSearch, founderFilter, planFilter, founderPage],
+    queryFn: () => foundersApi.listFounders({ search: founderSearch || undefined, status: founderFilter, plan: planFilter, page: founderPage, size: 10 }),
+    enabled: activeTab === 'fundador',
+  });
+
+  const { data: resumenPlanes } = useQuery({
+    queryKey: ['planes-resumen'],
+    queryFn: getResumenPlanes,
     enabled: activeTab === 'fundador',
   });
 
@@ -353,7 +366,7 @@ export default function PermissionsConfigPage() {
           </button>
           <button className={activeTab === 'fundador' ? 'active' : ''} type="button" onClick={() => setActiveTab('fundador')}>
             <UiIcon name="crown" className="founder-crown-icon" />
-            Fundador
+            Planes y Fundador
           </button>
         </nav>
 
@@ -658,9 +671,37 @@ export default function PermissionsConfigPage() {
         ) : (
           <div className="permissions-workspace">
             <section className="permissions-config-header">
-              <h2>Vendedores Fundadores</h2>
-              <p>Administra el beneficio comercial para nuevos registros o vendedores específicos.</p>
+              <h2>Planes y Fundador</h2>
+              <p>El plan de cada tienda y el beneficio Fundador. Para actuar sobre un plan, abre la ficha de la tienda.</p>
             </section>
+
+            {resumenPlanes ? (
+              <>
+                <section className="seller-profile-metric-strip" style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }} aria-label="Resumen de planes">
+                  {([
+                    ['Cupo gratis usado', `${resumenPlanes.cupoUsado} de ${resumenPlanes.cupoTotal}`],
+                    ['Por activar', resumenPlanes.porActivar],
+                    ['En período gratis', resumenPlanes.enGratis],
+                    ['Al día', resumenPlanes.alDia],
+                    ['Con deuda', resumenPlanes.conDeuda],
+                    ['Por facturar', resumenPlanes.porFacturar],
+                  ] as const).map(([titulo, valor]) => (
+                    <div key={titulo} style={{ display: 'grid', gap: 4, padding: '12px 14px', cursor: titulo === 'Por facturar' ? 'pointer' : undefined }}
+                      onClick={titulo === 'Por facturar' ? () => document.getElementById('por-facturar')?.scrollIntoView({ behavior: 'smooth' }) : undefined}>
+                      <span className="muted">{titulo}</span>
+                      <strong style={{ fontSize: 20 }}>{valor}</strong>
+                    </div>
+                  ))}
+                </section>
+                {!resumenPlanes.modeloActivo ? (
+                  <p className="muted">El modelo con mensualidad está apagado: las tiendas nuevas entran con las condiciones anteriores. Se enciende en el Mantenedor común.</p>
+                ) : null}
+              </>
+            ) : null}
+
+            <PorFacturar />
+
+            <PreciosPlanes />
 
             <article className="founder-general-card">
               <div>
@@ -688,16 +729,28 @@ export default function PermissionsConfigPage() {
                   <option value="ALL">Todos</option><option value="FOUNDER">Fundadores</option><option value="NON_FOUNDER">No fundadores</option>
                 </select>
               </label>
+              <label className="validation-filter-field"><span>Plan</span>
+                <select value={planFilter} onChange={(event) => { setPlanFilter(event.target.value); setFounderPage(0); }}>
+                  <option value="ALL">Todos</option>
+                  <option value="POR_ACTIVAR">Por activar</option>
+                  <option value="EN_GRATIS">En período gratis</option>
+                  <option value="AL_DIA">Al día</option>
+                  <option value="CON_DEUDA">Con deuda</option>
+                  <option value="ANTERIOR">Condiciones anteriores</option>
+                </select>
+              </label>
             </div>
 
             <div className="panel"><div className="table-wrap"><table><thead><tr>
-              <th>Vendedor</th><th>Correo</th><th>Registro</th><th>Antigüedad</th><th>Beneficio hasta</th><th>Fundador</th>
+              <th>Vendedor</th><th>Correo</th><th>Registro</th><th>Plan</th><th>Antigüedad</th><th>Beneficio hasta</th><th>Fundador</th>
             </tr></thead><tbody>
-              {founderLoading ? <tr><td colSpan={6}>Cargando vendedores...</td></tr>
-                : !founderSellers.length ? <tr><td colSpan={6}>No hay vendedores para los filtros seleccionados.</td></tr>
+              {founderLoading ? <tr><td colSpan={7}>Cargando vendedores...</td></tr>
+                : !founderSellers.length ? <tr><td colSpan={7}>No hay vendedores para los filtros seleccionados.</td></tr>
                 : founderSellers.map((seller) => <tr key={seller.sellerId}>
-                  <td><strong>{seller.storeName}</strong><br /><span className="muted">{seller.userName}</span></td>
+                  <td><button type="button" className="profile-inline-link" style={{ margin: 0, padding: 0 }} title="Abrir la ficha de la tienda"
+                    onClick={() => abrirFichaTienda(seller.sellerId)}><strong>{seller.storeName}</strong></button><br /><span className="muted">{seller.userName}</span></td>
                   <td>{seller.email}</td><td>{new Date(seller.registeredAt).toLocaleDateString('es-CL')}</td>
+                  <td>{seller.planEstado ? <Badge text={ESTADOS_PLAN[seller.planEstado].etiqueta} variant={ESTADOS_PLAN[seller.planEstado].color || seller.planEstado} /> : '—'}</td>
                   <td>{seller.founder ? `${seller.founderDays} días` : '—'}</td>
                   <td>{seller.founder && seller.founderUntil ? (
                     <>

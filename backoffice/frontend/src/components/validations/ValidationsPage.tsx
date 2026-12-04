@@ -451,8 +451,7 @@ export default function ValidationsPage() {
 
   const rejectMutation = useMutation({
     mutationFn: ({ ids, notes }: { ids: number[]; notes: string }) => {
-      // El rechazo elimina la postulación completa, no cada documento por separado.
-      // Todos los IDs del grupo representan la misma verificación en el backend.
+      // El rechazo elimina la postulación completa: se envía una vez, con el id de la verificación.
       const validationId = ids[0];
       if (validationId === undefined) throw new Error('No hay una validación para rechazar.');
       return validationsApi.rejectValidation(validationId, notes);
@@ -532,7 +531,7 @@ export default function ValidationsPage() {
     );
     if (!confirmado) return;
     rejectMutation.mutate({
-      ids: pendingDocuments.map((document) => document.id),
+      ids: verificationIdsOf(pendingDocuments),
       notes: decisionNotes.trim(),
     });
   }

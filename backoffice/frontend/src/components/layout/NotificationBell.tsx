@@ -128,7 +128,7 @@ export default function NotificationBell({ user }: NotificationBellProps) {
                 <p className="notification-item-message">{n.mensaje}</p>
                 {n.targetRoute && (
                   <span className="notification-item-link">
-                    Ver detalle en Pedidos &rarr;
+                    Ver detalle &rarr;
                   </span>
                 )}
               </div>

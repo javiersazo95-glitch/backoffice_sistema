@@ -10,6 +10,11 @@ import UiIcon from '@/components/shared/UiIcon';
 import FounderSellerName from '@/components/shared/FounderSellerName';
 import { resolveProfileImageUrl } from '@/api/client';
 import SituacionTributariaTienda from '@/components/cumplimiento/SituacionTributariaTienda';
+import ImagenesTienda from './ImagenesTienda';
+import ProfilePagination from '@/components/shared/ProfilePagination';
+import PlanTienda from './PlanTienda';
+import BotonVolver from '@/components/shared/BotonVolver';
+import GuiaInicioTienda from './GuiaInicioTienda';
 
 interface SellerProfileModalProps {
   isOpen: boolean;
@@ -18,6 +23,8 @@ interface SellerProfileModalProps {
   onOpenDocuments?: (sellerId: number) => void;
   onOpenMediation?: (sellerId: number) => void;
   onSuspend?: (sellerId: number) => void;
+  /** En su propia pestaña: sin fondo ni botón de cerrar. */
+  comoPagina?: boolean;
 }
 
 function formatDate(date: string, locale: Intl.LocalesArgument = 'es-CL') {
@@ -133,22 +140,6 @@ function InfoStat({
       <span>{label}</span>
       <strong>{value}</strong>
       {sub ? <small>{sub}</small> : null}
-    </div>
-  );
-}
-
-function ProfilePagination({ page, totalPages, onPageChange }: { page: number; totalPages: number; onPageChange: (page: number) => void }) {
-  if (totalPages <= 1) return null;
-
-  return (
-    <div className="pagination compact-pagination seller-profile-pagination">
-      <div className="page-buttons">
-        <button className="page-button page-prev" type="button" onClick={() => onPageChange(page - 1)} disabled={page === 0} aria-label="Página anterior"><UiIcon name="arrowRight" /></button>
-        {Array.from({ length: totalPages }, (_, index) => index).map((item) => (
-          <button key={item} className={`page-button ${item === page ? 'active' : ''}`} type="button" onClick={() => onPageChange(item)}>{item + 1}</button>
-        ))}
-        <button className="page-button" type="button" onClick={() => onPageChange(page + 1)} disabled={page === totalPages - 1} aria-label="Página siguiente"><UiIcon name="arrowRight" /></button>
-      </div>
     </div>
   );
 }
@@ -608,6 +599,7 @@ export default function SellerProfileModal({
   onOpenDocuments,
   onOpenMediation,
   onSuspend,
+  comoPagina = false,
 }: SellerProfileModalProps) {
 
   const [isBlockHistoryOpen, setIsBlockHistoryOpen] = useState(false);
@@ -721,18 +713,36 @@ export default function SellerProfileModal({
 
   return (
     <>
-      <div className="case-modal-backdrop seller-profile-backdrop" onClick={onClose}>
-        <div className="seller-profile-modal" onClick={(event) => event.stopPropagation()}>
-          <button className="seller-profile-close" type="button" onClick={onClose} aria-label="Cerrar">
-            <UiIcon name="close" />
-          </button>
-          <div className="seller-profile-layout">
-            <aside className="seller-profile-sidebar">
+      <div
+        className={comoPagina ? 'seller-profile-pagina' : 'case-modal-backdrop seller-profile-backdrop'}
+        onClick={comoPagina ? undefined : onClose}
+      >
+        <div className={`seller-profile-modal${comoPagina ? ' seller-profile-modal--pagina' : ''}`} onClick={(event) => event.stopPropagation()}>
+          {comoPagina ? null : (
+            <button className="seller-profile-close" type="button" onClick={onClose} aria-label="Cerrar">
+              <UiIcon name="close" />
+            </button>
+          )}
+          {/* En su página, las migas y «Volver» van dentro de la ficha, sobre las dos columnas: así quedan alineadas. */}
+          {comoPagina ? (
+            <div className="seller-profile-barra">
               <div className="seller-profile-breadcrumbs">
-                <span>Tiendas</span>
+                <a href={`${import.meta.env.BASE_URL}confianza/sellers`}>Tiendas</a>
                 <UiIcon name="arrowRight" />
                 <strong><FounderSellerName name={seller.storeName} founder={seller.founder} /></strong>
               </div>
+              <BotonVolver listado="/confianza/sellers" />
+            </div>
+          ) : null}
+          <div className="seller-profile-layout">
+            <aside className="seller-profile-sidebar">
+              {comoPagina ? null : (
+                <div className="seller-profile-breadcrumbs">
+                  <span>Tiendas</span>
+                  <UiIcon name="arrowRight" />
+                  <strong><FounderSellerName name={seller.storeName} founder={seller.founder} /></strong>
+                </div>
+              )}
 
               <div className="seller-profile-card">
                 <div className={`seller-profile-avatar logo-${seller.id % 8}`}>
@@ -824,6 +834,17 @@ export default function SellerProfileModal({
                 <InfoStat className="seller-profile-metric-stat" label="Mediaciones" value={inProgressMediations.length} sub="Activas" />
                 <InfoStat className="seller-profile-metric-stat" label="Reportes" value={sellerReports.length || seller.pendingReceipts} sub="Total" />
               </section>
+
+              <PlanTienda key={`plan-${seller.id}`} sellerId={seller.id} />
+
+              <GuiaInicioTienda key={`guia-${seller.id}`} sellerId={seller.id} />
+
+              <ImagenesTienda
+                key={seller.id}
+                sellerId={seller.id}
+                portada={seller.portadaPropia && seller.coverUrl ? seller.coverUrl : null}
+                fotos={seller.fotosTienda ?? []}
+              />
 
               <section className="seller-profile-content-grid">
                 <div className="seller-profile-panel documents-panel">
