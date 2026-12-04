@@ -150,7 +150,7 @@ export default function PlanTienda({ sellerId }: { sellerId: number }) {
                     {cobro.documentoFolio ? (
                       <span>
                         {cobro.documentoTipo === 'BOLETA' ? 'Boleta' : 'Factura'} N.º {cobro.documentoFolio}
-                        {puedeAdministrar ? <> · <button type="button" className="compact-link-button" onClick={() => verDocumento(cobro)}>Ver</button></> : null}
+                        {puedeAdministrar ? <button type="button" className="secondary-button" style={{ marginLeft: 10 }} onClick={() => verDocumento(cobro)}>Ver</button> : null}
                       </span>
                     ) : cobro.porFacturar ? (
                       puedeAdministrar
