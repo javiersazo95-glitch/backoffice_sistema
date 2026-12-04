@@ -94,6 +94,7 @@ export const navSections: NavSection[] = [
       { path: '/confianza/fichas', label: 'Fichas por código', shortLabel: 'Fichas', badge: 0, icon: 'clipboard' },
       { path: '/confianza/reports', label: 'Gestión Comunidad', badge: 0, icon: 'handshake' },
       { path: '/confianza/feedback', label: 'Feedback', badge: 0, icon: 'message' },
+      { path: '/confianza/bitacora', label: 'Bitácora', badge: 0, icon: 'audit' },
     ],
   },
 ];
@@ -206,7 +207,6 @@ const MOBILE_PRIMARY: Record<MobileAreaKey, string[]> = {
 const MOBILE_EXTRA: Record<MobileAreaKey, NavItem[]> = {
   confianza: [
     { path: '/confianza/alertas', label: 'Alertas', badge: 0, icon: 'alert' },
-    { path: '/confianza/bitacora', label: 'Bitácora', badge: 0, icon: 'audit' },
   ],
   administracion: [],
   soporte: [],

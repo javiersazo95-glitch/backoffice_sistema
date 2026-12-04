@@ -823,9 +823,11 @@ export default function SellerProfileModal({
                 <button className="secondary-button" type="button" onClick={() => setIsBlockHistoryOpen(true)}>
                   <UiIcon name="shieldX" /> Historial de bloqueos
                 </button>
-                <button className="secondary-button mediation-button" type="button" onClick={() => onOpenMediation?.(seller.id)}>
-                  <UiIcon name="scale" /> Ver mediación en curso
-                </button>
+                {inProgressMediations.length > 0 && (
+                  <button className="secondary-button mediation-button" type="button" onClick={() => onOpenMediation?.(seller.id)}>
+                    <UiIcon name="scale" /> Ver mediación en curso
+                  </button>
+                )}
               </div>
 
               <section className="seller-profile-metric-strip" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
