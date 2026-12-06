@@ -69,6 +69,7 @@ export const navSections: NavSection[] = [
     items: [
       { path: '/administracion/resumen', label: 'Resumen', badge: 0, icon: 'dashboard', exact: true },
       { path: '/administracion/pedidos', label: 'Pedidos', badge: 0, icon: 'wallet' },
+      { path: '/administracion/planes', label: 'Planes', badge: 0, icon: 'receipt' },
       { path: '/administracion/liquidaciones', label: 'Liquidaciones', badge: 0, icon: 'clipboard' },
       { path: '/administracion/gastos', label: 'Caja y gastos', badge: 0, icon: 'receipt' },
       { path: '/administracion/pago-proveedores', label: 'Pago a proveedores', badge: 0, icon: 'wallet' },

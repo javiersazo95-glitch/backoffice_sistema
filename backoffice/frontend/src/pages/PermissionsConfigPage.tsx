@@ -11,9 +11,6 @@ import * as foundersApi from '@/api/founders';
 import * as capturersApi from '@/api/capturers';
 import { getResumenPlanes } from '@/api/planes';
 import Badge from '@/components/shared/Badge';
-import PreciosPlanes from '@/components/planes/PreciosPlanes';
-import CatalogoPlanes from '@/components/planes/CatalogoPlanes';
-import PorFacturar from '@/components/planes/PorFacturar';
 import { ESTADOS_PLAN } from '@/utils/planes';
 import { abrirFichaTienda } from '@/utils/fichas';
 import type { BackofficeArea, BackofficePermission, BackofficePermissionSlot } from '@/types/auth';
@@ -699,12 +696,6 @@ export default function PermissionsConfigPage() {
                 ) : null}
               </>
             ) : null}
-
-            <PorFacturar />
-
-            <PreciosPlanes />
-
-            <CatalogoPlanes />
 
             <article className="founder-general-card">
               <div>

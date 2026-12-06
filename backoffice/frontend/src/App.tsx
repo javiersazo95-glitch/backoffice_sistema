@@ -9,6 +9,7 @@ import LoginPage from '@/pages/LoginPage';
 import AdminFinancePage from '@/modules/administration/AdminFinancePage';
 import PagoProveedoresPage from '@/modules/administration/PagoProveedoresPage';
 import CumplimientoSiiPage from '@/modules/administration/CumplimientoSiiPage';
+import PlanesFacturacionPage from '@/modules/administration/PlanesFacturacionPage';
 import PagoCaptadoresPage from '@/modules/administration/PagoCaptadoresPage';
 import SupportPage from '@/modules/support/SupportPage';
 import DashboardPage from '@/components/dashboard/DashboardPage';
@@ -163,6 +164,7 @@ export default function App() {
         <Route path="pedidos" element={<AdminFinancePage />} />
         <Route path="liquidaciones" element={<AdminFinancePage />} />
         <Route path="gastos" element={<AdminFinancePage />} />
+        <Route path="planes" element={<PlanesFacturacionPage />} />
         <Route path="pago-proveedores" element={<PagoProveedoresPage />} />
         <Route path="pago-captadores" element={<PagoCaptadoresPage />} />
         <Route path="cumplimiento" element={<CumplimientoSiiPage />} />
