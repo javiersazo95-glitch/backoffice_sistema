@@ -5,7 +5,7 @@ import Badge from '@/components/shared/Badge';
 import UiIcon from '@/components/shared/UiIcon';
 import FounderSellerName from '@/components/shared/FounderSellerName';
 import { SellerExpandedContent } from './SellerExpandedRow';
-import { getSellerOperationalStatus, getSellerStatusLabel, getSellerStatusTone } from './status';
+import { getSellerOperationalStatus, getSellerPlanBadge, getSellerStatusLabel, getSellerStatusTone } from './status';
 import { formatDate } from '@/utils/formatters';
 import { resolveProfileImageUrl } from '@/api/client';
 import type { ResumenTiendaAcceso } from '@/api/accesoAsistido';
@@ -70,7 +70,10 @@ export function SellerCardList({
               leading={<CardAvatar src={photo} name={seller.storeName} />}
               title={<FounderSellerName name={seller.storeName} founder={seller.founder} />}
               subtitle={`${seller.rut} · ${seller.city}`}
-              badge={<Badge text={getSellerStatusLabel(status)} variant={getSellerStatusTone(status)} />}
+              badge={<>
+                <Badge text={getSellerStatusLabel(status)} variant={getSellerStatusTone(status)} />
+                {getSellerPlanBadge(seller) && <Badge {...getSellerPlanBadge(seller)!} />}
+              </>}
               meta={[
                 { label: 'Reportes', value: seller.pendingReceipts },
                 { label: 'Mediaciones', value: sellerMediations.length },

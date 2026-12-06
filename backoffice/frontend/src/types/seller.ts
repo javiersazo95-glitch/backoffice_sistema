@@ -1,3 +1,5 @@
+import type { EstadoPlan } from '@/api/planes';
+
 export enum SellerStatus {
   APROBADO = 'APROBADO',
   POR_CORREGIR = 'POR_CORREGIR',
@@ -24,6 +26,8 @@ export interface SellerResponse {
   rut: string;
   city: string;
   status: SellerStatus;
+  /** Estado de su plan comercial; el listado marca solo los que piden atención (ver `getSellerPlanBadge`). */
+  planEstado?: EstadoPlan | null;
   trustLevel: TrustLevel;
   trustScore: number;
   rating: number;

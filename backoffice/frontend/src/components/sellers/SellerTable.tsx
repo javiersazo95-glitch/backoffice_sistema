@@ -6,7 +6,7 @@ import UiIcon from '@/components/shared/UiIcon';
 import FounderSellerName from '@/components/shared/FounderSellerName';
 import SellerExpandedRow from './SellerExpandedRow';
 import CancellationRateCell from './CancellationRateCell';
-import { getSellerOperationalStatus, getSellerStatusLabel, getSellerStatusTone } from './status';
+import { getSellerOperationalStatus, getSellerPlanBadge, getSellerStatusLabel, getSellerStatusTone } from './status';
 import { formatDate } from '@/utils/formatters';
 import { resolveProfileImageUrl } from '@/api/client';
 import type { ResumenTiendaAcceso } from '@/api/accesoAsistido';
@@ -103,6 +103,9 @@ export default function SellerTable({
                           text={getSellerStatusLabel(getSellerOperationalStatus(seller))}
                           variant={getSellerStatusTone(getSellerOperationalStatus(seller))}
                         />
+                        {getSellerPlanBadge(seller) && (
+                          <span className="row-sub"><Badge {...getSellerPlanBadge(seller)!} /></span>
+                        )}
                       </td>
                       <td>{seller.pendingReceipts}</td>
                       <td>{seller.lastActivityAt ? formatDate(seller.lastActivityAt) : 'Sin fecha'}</td>

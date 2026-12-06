@@ -1,4 +1,6 @@
 import { SellerStatus } from '@/types/seller';
+import type { EstadoPlan } from '@/api/planes';
+import { ESTADOS_PLAN } from '@/utils/planes';
 
 export type SellerOperationalStatus =
   | SellerStatus.APROBADO
@@ -26,6 +28,16 @@ export function getSellerStatusLabel(status: SellerOperationalStatus): string {
   };
 
   return labels[status] ?? String(status);
+}
+
+/** Estados del plan que piden atención: una tienda al día o en período gratis no necesita marca en el listado. */
+const PLAN_CON_ATENCION: EstadoPlan[] = ['CON_DEUDA', 'CON_PLAZO', 'POR_ACTIVAR', 'EN_PAUSA', 'EN_BAJA'];
+
+export function getSellerPlanBadge(seller: { planEstado?: EstadoPlan | null }): { text: string; variant: string } | null {
+  const estado = seller.planEstado;
+  if (!estado || !PLAN_CON_ATENCION.includes(estado)) return null;
+  const { etiqueta, color } = ESTADOS_PLAN[estado];
+  return { text: etiqueta, variant: color || estado };
 }
 
 export function getSellerStatusTone(status: SellerOperationalStatus): string {

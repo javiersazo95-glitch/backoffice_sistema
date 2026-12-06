@@ -184,6 +184,52 @@ export async function guardarPreciosTalleres(cuerpo: CambioPreciosTalleres) {
   return data;
 }
 
+/** Catálogo de planes por niveles (Básico, Medio y Avanzado de tiendas y de talleres). */
+export interface BeneficioPlan {
+  clave: string;
+  valor: string;
+  tipo: 'ENTERO' | 'SI_NO' | 'TEXTO';
+}
+
+export interface PlanCatalogo {
+  codigo: string;
+  nombre: string;
+  perfil: 'TIENDA' | 'TALLER';
+  moneda: string;
+  mensualidad: number;
+  implementacion: number;
+  lanzamiento: { monto: number; meses: number; cupo: number };
+  /** Activo en la base: se ofrecerá cuando su interruptor esté encendido. */
+  activo: boolean;
+  /** Activo y con el interruptor de su perfil encendido: hoy se vende. */
+  disponible: boolean;
+  beneficios: BeneficioPlan[];
+}
+
+export interface CambioCondicionesPlan {
+  implementacion: number;
+  mensualidad: number;
+  descuentoMonto: number;
+  descuentoMeses: number;
+  descuentoCupo: number;
+  motivo: string;
+}
+
+export async function getCatalogoPlanes() {
+  const { data } = await apiClient.get<PlanCatalogo[]>('/backoffice/planes/catalogo');
+  return data;
+}
+
+export async function guardarBeneficiosPlan(codigo: string, valores: Record<string, string>, motivo: string) {
+  const { data } = await apiClient.put<PlanCatalogo>(`/backoffice/planes/catalogo/${encodeURIComponent(codigo)}/beneficios`, { valores, motivo });
+  return data;
+}
+
+export async function guardarCondicionesPlan(codigo: string, cuerpo: CambioCondicionesPlan) {
+  const { data } = await apiClient.put<PlanCatalogo>(`/backoffice/planes/catalogo/${encodeURIComponent(codigo)}/condiciones`, cuerpo);
+  return data;
+}
+
 export type EstadoPlanTaller = 'PRUEBA' | 'ACTIVA' | 'IMPAGA' | 'PAUSADA';
 
 export interface CobroPlanTaller {
