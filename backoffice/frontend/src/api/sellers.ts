@@ -99,6 +99,10 @@ export async function quitarPortadaTienda(id: number, motivo: string): Promise<v
   await apiClient.post(`/sellers/${id}/portada/quitar`, { motivo });
 }
 
+export async function quitarBannerTienda(id: number, motivo: string): Promise<void> {
+  await apiClient.post(`/sellers/${id}/banner/quitar`, { motivo });
+}
+
 export async function quitarFotoTienda(id: number, url: string, motivo: string): Promise<void> {
   await apiClient.post(`/sellers/${id}/fotos/quitar`, { url, motivo });
 }

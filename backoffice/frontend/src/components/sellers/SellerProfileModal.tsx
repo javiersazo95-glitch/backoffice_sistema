@@ -846,6 +846,7 @@ export default function SellerProfileModal({
                 sellerId={seller.id}
                 portada={seller.portadaPropia && seller.coverUrl ? seller.coverUrl : null}
                 fotos={seller.fotosTienda ?? []}
+                banner={seller.bannerUrl ?? null}
               />
 
               <section className="seller-profile-content-grid">

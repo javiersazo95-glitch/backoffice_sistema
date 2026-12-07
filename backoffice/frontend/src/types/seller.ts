@@ -72,6 +72,7 @@ export interface SellerDetailResponse extends SellerResponse {
   portadaPropia?: boolean;
   /** Fotos de «Sobre la tienda». */
   fotosTienda?: string[];
+  bannerUrl?: string | null;
   documents: SellerDocumentResponse[];
   tickets: import('./ticket').TicketResponse[];
   mediations: import('./mediation').MediationSummaryResponse[];

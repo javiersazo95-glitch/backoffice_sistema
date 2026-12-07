@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { quitarFotoTienda, quitarPortadaTienda } from '@/api/sellers';
+import { quitarBannerTienda, quitarFotoTienda, quitarPortadaTienda } from '@/api/sellers';
 import { resolveProfileImageUrl } from '@/api/client';
 import { showToast } from '@/components/layout/Toast';
 import { useLista } from '@/hooks/useRemoteConfig';
@@ -109,10 +109,12 @@ interface ImagenesTiendaProps {
   /** Solo la portada que subió la tienda; las plantillas no se retiran. */
   portada: string | null;
   fotos: string[];
+  /** Banner de ofertas vigente (plan Avanzado). */
+  banner?: string | null;
 }
 
-export default function ImagenesTienda({ sellerId, portada, fotos }: ImagenesTiendaProps) {
-  if (!portada && fotos.length === 0) return null;
+export default function ImagenesTienda({ sellerId, portada, fotos, banner }: ImagenesTiendaProps) {
+  if (!portada && !banner && fotos.length === 0) return null;
 
   return (
     <div className="seller-profile-panel">
@@ -128,6 +130,18 @@ export default function ImagenesTienda({ sellerId, portada, fotos }: ImagenesTie
           boton="Quitar portada"
           avisoOk="Portada retirada. Se avisó a la tienda."
           retirar={(motivo) => quitarPortadaTienda(sellerId, motivo)}
+        />
+      ) : null}
+      {banner ? (
+        <ImagenRetirable
+          key={banner}
+          sellerId={sellerId}
+          url={banner}
+          alt="Banner de ofertas de la tienda"
+          proporcion="3 / 1"
+          boton="Quitar banner"
+          avisoOk="Banner retirado. Se avisó a la tienda."
+          retirar={(motivo) => quitarBannerTienda(sellerId, motivo)}
         />
       ) : null}
       {fotos.length > 0 ? (
