@@ -50,6 +50,8 @@ export interface TicketResponse {
   sellerId?: number;
   sellerName?: string;
   sellerFounder?: boolean;
+  /** Plan con atención prioritaria y ticket abierto: el servidor lo pone primero. */
+  priorityAttention?: boolean;
   status: TicketStatus;
   priority: TicketPriority;
   category: TicketCategory;

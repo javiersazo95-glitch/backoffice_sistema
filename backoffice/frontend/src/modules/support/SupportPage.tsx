@@ -1751,6 +1751,7 @@ export default function SupportPage() {
                         <>
                           <Badge text={getStatusLabel(ticket.status, ticket.origin === 'QA')} variant={STATUS_TONES[ticket.status]} />
                           <Badge text={PRIORITY_LABELS[ticket.priority]} variant={PRIORITY_TONES[ticket.priority]} />
+                          {ticket.priorityAttention && <Badge text="Prioritaria" variant="violet" />}
                         </>
                       )}
                       tone={ticket.priority === 'CRITICA' ? 'danger' : ticket.priority === 'ALTA' ? 'warning' : 'default'}
@@ -1800,7 +1801,7 @@ export default function SupportPage() {
                   ) : (
                     ticketsData.content.map((ticket) => (
                       <tr key={ticket.id}>
-                        <td><strong>{ticket.externalId}</strong></td>
+                        <td><strong>{ticket.externalId}</strong>{ticket.priorityAttention && <> <Badge text="Prioritaria" variant="violet" /></>}</td>
                         <td>{formatDate(ticket.createdAt)}</td>
                         <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}><CapturerAvatar nombre={ticket.reporterName} fotoPerfil={ticket.reporterPhoto} size={26} /><FounderSellerName name={ticket.reporterName} founder={ticket.reporterType === 'VENDEDOR' && ticket.sellerFounder} /></span></td>
                         <td>{ticket.platform === 'SITIO_WEB' ? 'Consulta web' : REPORTER_LABELS[ticket.reporterType]}</td>
