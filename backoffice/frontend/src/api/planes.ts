@@ -192,3 +192,24 @@ export async function getCobrosPorFacturar(): Promise<CobroPorFacturar[]> {
     ...talleres.data.map((f) => ({ cobroId: f.cobroId, perfil: 'taller' as const, duenoId: f.usuarioId, nombre: f.taller, concepto: f.concepto, total: f.total, pagadoAt: f.pagadoAt })),
   ].sort((a, b) => (a.pagadoAt ?? '').localeCompare(b.pagadoAt ?? ''));
 }
+
+export interface MarketingPlan {
+  proveedorId: number;
+  tienda: string;
+  plan: string;
+  publicacionesDebidas: number;
+  reelsDebidos: number;
+  pautaDebida: boolean;
+  publicaciones: number;
+  reels: number;
+  pauta: boolean;
+}
+
+export async function getMarketingPlanes(mes: string): Promise<MarketingPlan[]> {
+  const response = await apiClient.get<MarketingPlan[]>('/administration/marketing-planes', { params: { mes } });
+  return response.data;
+}
+
+export async function anotarMarketingPlan(proveedorId: number, mes: string, hecho: Partial<MarketingPlan>): Promise<void> {
+  await apiClient.put(`/administration/marketing-planes/${proveedorId}`, hecho, { params: { mes } });
+}

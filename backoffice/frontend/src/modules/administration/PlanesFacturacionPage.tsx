@@ -1,4 +1,5 @@
 import PorFacturar from '@/components/planes/PorFacturar';
+import RedesYPauta from '@/components/planes/RedesYPauta';
 
 /**
  * Documentos de los planes (inscripción y mensualidad de tiendas y talleres): los cobros ya pagados que aún no
@@ -15,6 +16,7 @@ export default function PlanesFacturacionPage() {
         </p>
       </div>
       <PorFacturar />
+      <RedesYPauta />
     </section>
   );
 }
