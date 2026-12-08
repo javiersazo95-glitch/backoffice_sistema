@@ -1,3 +1,4 @@
+import { resolveProfileImageUrl } from '@/api/client';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as api from '@/api/capturers';
@@ -436,6 +437,20 @@ export default function ServiceValidationTab() {
                     </dl>
                   </div>
                 </div>
+
+                {detail.bannerUrl && (
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    <h4 style={{ fontSize: 13.5, fontWeight: 700, color: '#1e293b' }}>Banner de promociones</h4>
+                    <img src={resolveProfileImageUrl(detail.bannerUrl) ?? undefined} alt={`Banner de ${detail.nombreNegocio}`} style={{ width: '100%', aspectRatio: '3 / 1', objectFit: 'cover', borderRadius: 9 }} />
+                    <button type="button" className="secondary-button" style={{ justifySelf: 'start' }} onClick={() => {
+                      const motivo = window.prompt('Motivo para retirar el banner (se le envía al taller):');
+                      if (!motivo) return;
+                      void api.removeServiceBanner(detail.id, motivo)
+                        .then(() => { setDetail({ ...detail, bannerUrl: null }); showToast('Banner retirado'); })
+                        .catch((error: unknown) => showToast(error instanceof Error ? error.message : 'No se pudo retirar el banner.'));
+                    }}>Retirar banner</button>
+                  </div>
+                )}
 
                 <div>
                   <h4 style={{ fontSize: 13.5, fontWeight: 700, color: '#1e293b', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>

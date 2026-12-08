@@ -59,6 +59,7 @@ export const approveCapturer=async(id:number)=> (await apiClient.patch<CapturerP
 export const rejectCapturer=async(id:number,motivo:string)=> (await apiClient.patch<CapturerProfile>(`/validations/capturers/${id}/reject`,{motivo})).data;
 export const listServices=async()=> (await apiClient.get<AutomotiveServiceReview[]>('/validations/automotive-services')).data;
 export const decideService=async(id:number,action:'approve'|'request-correction'|'reject',notas='')=> (await apiClient.patch<AutomotiveServiceReview>(`/validations/automotive-services/${id}/${action}`,action==='approve'?undefined:{notas})).data;
+export const removeServiceBanner=async(id:number,notas:string)=>{await apiClient.patch(`/validations/automotive-services/${id}/remove-banner`,{notas});};
 export async function viewServiceDocument(id:number,tipo:string){return previewDocument(`/validations/automotive-services/${id}/documents/${tipo}`);}
 export async function downloadServiceDocument(id:number,tipo:string,nombre:string){saveDocument(await getValidationDocument(`/validations/automotive-services/${id}/documents/${tipo}`),nombre);}
 export const listCapturerWithdrawals=async()=> (await apiClient.get<CapturerWithdrawal[]>('/administration/capturer-withdrawals')).data;
