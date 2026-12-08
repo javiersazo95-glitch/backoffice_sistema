@@ -200,6 +200,8 @@ export interface MarketingPlan {
   publicacionesDebidas: number;
   reelsDebidos: number;
   pautaDebida: boolean;
+  /** En un taller, proveedorId es el id de su cuenta y «tienda» su nombre. */
+  taller?: boolean;
   publicaciones: number;
   reels: number;
   pauta: boolean;
@@ -210,6 +212,7 @@ export async function getMarketingPlanes(mes: string): Promise<MarketingPlan[]> 
   return response.data;
 }
 
-export async function anotarMarketingPlan(proveedorId: number, mes: string, hecho: Partial<MarketingPlan>): Promise<void> {
-  await apiClient.put(`/administration/marketing-planes/${proveedorId}`, hecho, { params: { mes } });
+export async function anotarMarketingPlan(fila: MarketingPlan, mes: string, hecho: Partial<MarketingPlan>): Promise<void> {
+  const cuenta = fila.taller ? `talleres/${fila.proveedorId}` : `${fila.proveedorId}`;
+  await apiClient.put(`/administration/marketing-planes/${cuenta}`, hecho, { params: { mes } });
 }

@@ -5,7 +5,7 @@ import { showToast } from '@/components/layout/Toast';
 
 const mesActual = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' }).slice(0, 7);
 
-/** Lo que se le debe este mes a cada tienda en redes y pauta, y lo que ya se hizo. */
+/** Lo que se le debe este mes a cada tienda y taller en redes y pauta, y lo que ya se hizo. */
 export default function RedesYPauta() {
   const [mes, setMes] = useState(mesActual);
   const queryClient = useQueryClient();
@@ -14,7 +14,7 @@ export default function RedesYPauta() {
     queryFn: () => getMarketingPlanes(mes),
   });
   const anotar = useMutation({
-    mutationFn: ({ id, hecho }: { id: number; hecho: Partial<MarketingPlan> }) => anotarMarketingPlan(id, mes, hecho),
+    mutationFn: ({ fila, hecho }: { fila: MarketingPlan; hecho: Partial<MarketingPlan> }) => anotarMarketingPlan(fila, mes, hecho),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['marketing-planes', mes] }),
     onError: () => showToast('No se pudo guardar'),
   });
@@ -23,11 +23,11 @@ export default function RedesYPauta() {
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
       <button type="button" className="secondary-button" aria-label={`Restar ${campo} a ${fila.tienda}`}
         disabled={fila[campo] === 0 || anotar.isPending}
-        onClick={() => anotar.mutate({ id: fila.proveedorId, hecho: { [campo]: fila[campo] - 1 } })}>−</button>
+        onClick={() => anotar.mutate({ fila, hecho: { [campo]: fila[campo] - 1 } })}>−</button>
       <b>{fila[campo]} de {debidas}</b>
       <button type="button" className="secondary-button" aria-label={`Sumar ${campo} a ${fila.tienda}`}
         disabled={anotar.isPending}
-        onClick={() => anotar.mutate({ id: fila.proveedorId, hecho: { [campo]: fila[campo] + 1 } })}>+</button>
+        onClick={() => anotar.mutate({ fila, hecho: { [campo]: fila[campo] + 1 } })}>+</button>
     </span>
   ));
 
@@ -38,20 +38,20 @@ export default function RedesYPauta() {
         <input type="month" aria-label="Mes" value={mes} onChange={(e) => setMes(e.target.value || mesActual())} />
       </div>
       {isLoading ? <p className="row-sub">Cargando…</p> : isError ? <p className="row-sub">No se pudo cargar la lista.</p>
-        : filas.length === 0 ? <p className="row-sub">Ninguna tienda con plan al día.</p> : (
+        : filas.length === 0 ? <p className="row-sub">Ninguna cuenta con plan al día.</p> : (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Tienda</th><th>Plan</th><th>Publicaciones</th><th>Reels</th><th>Pauta</th></tr></thead>
+              <thead><tr><th>Cuenta</th><th>Plan</th><th>Publicaciones</th><th>Reels</th><th>Pauta</th></tr></thead>
               <tbody>
                 {filas.map((fila) => (
-                  <tr key={fila.proveedorId}>
-                    <td>{fila.tienda}</td>
+                  <tr key={`${fila.taller ? 'taller' : 'tienda'}-${fila.proveedorId}`}>
+                    <td>{fila.tienda}{fila.taller && <span className="row-sub"> · Taller</span>}</td>
                     <td>{fila.plan}</td>
                     <td>{contador(fila, 'publicaciones', fila.publicacionesDebidas)}</td>
                     <td>{contador(fila, 'reels', fila.reelsDebidos)}</td>
                     <td>{fila.pautaDebida ? (
                       <label><input type="checkbox" checked={fila.pauta} disabled={anotar.isPending}
-                        onChange={(e) => anotar.mutate({ id: fila.proveedorId, hecho: { pauta: e.target.checked } })} /> Hecha</label>
+                        onChange={(e) => anotar.mutate({ fila, hecho: { pauta: e.target.checked } })} /> Hecha</label>
                     ) : '—'}</td>
                   </tr>
                 ))}
