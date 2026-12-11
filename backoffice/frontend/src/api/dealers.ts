@@ -1,0 +1,58 @@
+import apiClient from './client';
+import { getValidationDocument, previewDocument, saveDocument } from './capturers';
+
+/** Expediente de una automotora (`AutomotoraDTOs.Respuesta` del backend, `/api/v1/sellers/dealers`). */
+export type DealerStatus = 'SIN_SOLICITUD' | 'PENDIENTE' | 'POR_CORREGIR' | 'APROBADO' | 'RECHAZADO' | 'SUSPENDIDO';
+
+export interface DealerRecord {
+  id: number;
+  usuarioId: number;
+  email: string | null;
+  nombreFantasia: string;
+  razonSocial: string | null;
+  rutEmpresa: string | null;
+  giro: string | null;
+  responsable: string | null;
+  regionId: number | null;
+  region: string | null;
+  comunaId: number | null;
+  comuna: string | null;
+  direccion: string | null;
+  telefono: string | null;
+  logoUrl: string | null;
+  documentoIdentidadNombre: string | null;
+  inicioActividadesNombre: string | null;
+  patenteMunicipalNombre: string | null;
+  estado: DealerStatus;
+  notasRevision: string | null;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  /** Avisos de vehículos que tiene activos. */
+  avisosActivos: number;
+}
+
+export type DealerDocumentType = 'identidad' | 'inicio-actividades' | 'patente-municipal';
+/** Con notas: corregir, rechazar y suspender. Sin notas: aprobar y reactivar. */
+export type DealerAction = 'aprobar' | 'corregir' | 'rechazar' | 'suspender' | 'reactivar';
+
+const BASE = '/sellers/dealers';
+
+/** Todos los expedientes enviados (el servidor deja fuera los que nunca se enviaron). */
+export async function listDealers(): Promise<DealerRecord[]> {
+  const response = await apiClient.get<DealerRecord[]>(BASE);
+  return Array.isArray(response.data) ? response.data : [];
+}
+
+export async function decideDealer(id: number, action: DealerAction, notas = ''): Promise<DealerRecord> {
+  const conNotas = action === 'corregir' || action === 'rechazar' || action === 'suspender';
+  const response = await apiClient.post<DealerRecord>(`${BASE}/${id}/${action}`, conNotas ? { notas } : undefined);
+  return response.data;
+}
+
+export async function viewDealerDocument(id: number, tipo: DealerDocumentType) {
+  return previewDocument(`${BASE}/${id}/documents/${tipo}`);
+}
+
+export async function downloadDealerDocument(id: number, tipo: DealerDocumentType, nombre: string) {
+  saveDocument(await getValidationDocument(`${BASE}/${id}/documents/${tipo}`), nombre);
+}

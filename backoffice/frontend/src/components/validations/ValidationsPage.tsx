@@ -14,6 +14,7 @@ import { ValidationStatus, type ValidationResponse } from '@/types/validation';
 import { buildDocumentDownloadName, downloadDocument, previewDocument, resolveDocumentUrl } from '@/utils/documentUrls';
 import CapturerValidationTab from './CapturerValidationTab';
 import ServiceValidationTab from './ServiceValidationTab';
+import AutomotoraValidationTab from './AutomotoraValidationTab';
 import SocialLinksReview, { type StoreSocialLinks } from './SocialLinksReview';
 import VerificacionAltaSii from './VerificacionAltaSii';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -330,7 +331,7 @@ function parseObservationHistory(notes: string | undefined): ObservationHistoryI
 }
 
 export default function ValidationsPage() {
-  const [activeTab, setActiveTab] = useState<'registros' | 'captadores' | 'servicios'>('registros');
+  const [activeTab, setActiveTab] = useState<'registros' | 'captadores' | 'servicios' | 'automotoras'>('registros');
   const [selectedSellerId, setSelectedSellerId] = useState<number | null>(null);
   const isMobile = useIsMobile();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -608,9 +609,9 @@ export default function ValidationsPage() {
     <section className="validation-workspace">
       <div className="validation-page-head">
         <div>
-          <h1>{{registros:'Validación de registros',captadores:'Registros captadores',servicios:'Servicios automotrices'}[activeTab]}</h1>
+          <h1>{{registros:'Validación de registros',captadores:'Registros captadores',servicios:'Servicios automotrices',automotoras:'Automotoras'}[activeTab]}</h1>
           <p>
-            {{registros:'Revisa y valida solicitudes de registro de vendedores y documentación KYC.',captadores:'Aprueba o rechaza las postulaciones de nuevos captadores.',servicios:'Revisa la acreditación legal independiente de talleres y servicios automotrices.'}[activeTab]}
+            {{registros:'Revisa y valida solicitudes de registro de vendedores y documentación KYC.',captadores:'Aprueba o rechaza las postulaciones de nuevos captadores.',servicios:'Revisa la acreditación legal independiente de talleres y servicios automotrices.',automotoras:'Acredita a las automotoras que publican sus vehículos en la Comunidad.'}[activeTab]}
           </p>
         </div>
         <button className="validation-help-button" type="button" aria-label="Ayuda">
@@ -631,9 +632,10 @@ export default function ValidationsPage() {
         </button>
         <button type="button" className={activeTab === 'captadores' ? 'active' : ''} onClick={() => setActiveTab('captadores')}><UiIcon name="users" />Registros captadores</button>
         <button type="button" className={activeTab === 'servicios' ? 'active' : ''} onClick={() => setActiveTab('servicios')}><UiIcon name="tools" />Servicios automotrices</button>
+        <button type="button" className={activeTab === 'automotoras' ? 'active' : ''} onClick={() => setActiveTab('automotoras')}><UiIcon name="building" />Automotoras</button>
       </div>
 
-      {activeTab === 'captadores' ? <CapturerValidationTab /> : activeTab === 'servicios' ? <ServiceValidationTab /> : (
+      {activeTab === 'captadores' ? <CapturerValidationTab /> : activeTab === 'servicios' ? <ServiceValidationTab /> : activeTab === 'automotoras' ? <AutomotoraValidationTab /> : (
         <>
           {isMobile ? (
             <>

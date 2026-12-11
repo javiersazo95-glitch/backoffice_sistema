@@ -14,12 +14,12 @@ export const listCapturers=async()=> (await apiClient.get<CapturerProfile[]>('/v
 export const getCapturedBusinesses=async(id:number,periodo?:string)=> (await apiClient.get<CapturedBusinesses>(`/validations/capturers/${id}/captured-businesses`,{params:{periodo}})).data;
 export const getAdminCapturerRanking=async(id:number,modalidad:string,periodo:string)=> (await apiClient.get<CapturerRanking>(`/validations/capturers/${id}/ranking`,{params:{modalidad,periodo}})).data;
 
-async function getValidationDocument(path:string):Promise<Blob>{
+export async function getValidationDocument(path:string):Promise<Blob>{
   const response=await apiClient.get<Blob>(path,{responseType:'blob'});
   return response.data;
 }
 
-function saveDocument(blob:Blob,nombre:string){
+export function saveDocument(blob:Blob,nombre:string){
   const url=URL.createObjectURL(blob);
   const anchor=document.createElement('a');
   anchor.href=url;
@@ -30,7 +30,7 @@ function saveDocument(blob:Blob,nombre:string){
   window.setTimeout(()=>URL.revokeObjectURL(url),1_000);
 }
 
-async function previewDocument(path:string){
+export async function previewDocument(path:string){
   const preview=window.open('','_blank');
   if(!preview) throw new Error('El navegador bloqueó la vista previa. Habilita las ventanas emergentes e inténtalo nuevamente.');
 
