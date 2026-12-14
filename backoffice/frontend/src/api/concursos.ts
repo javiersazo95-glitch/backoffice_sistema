@@ -11,6 +11,10 @@ export interface ConcursoDatos {
   iniciaEn: string;
   terminaEn: string;
   soloCompradores: boolean;
+  /** Imagen del premio que se ve en la tarjeta de la app (ruta que devuelve subirImagenConcurso). */
+  imagenUrl?: string | null;
+  /** Valor del premio en pesos: se muestra en el detalle y suma en "en premios entregados". */
+  premioValor?: number | null;
 }
 
 export interface ConcursoFicha extends ConcursoDatos {
@@ -49,6 +53,15 @@ export async function guardarConcurso(id: number | null, datos: ConcursoDatos): 
     ? await apiClient.post<ConcursoFicha>(base, datos)
     : await apiClient.put<ConcursoFicha>(`${base}/${id}`, datos);
   return response.data;
+}
+
+/** Sube la imagen del premio (JPG o PNG, hasta 5 MB) y devuelve la ruta para guardar en el concurso. */
+export async function subirImagenConcurso(archivo: File): Promise<string> {
+  const form = new FormData();
+  form.append('imagen', archivo);
+  // El Content-Type es obligatorio: con el application/json por defecto, axios serializa el FormData a JSON.
+  const response = await apiClient.post<{ url: string }>(`${base}/imagen`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+  return response.data.url;
 }
 
 export async function publicarConcurso(id: number): Promise<ConcursoFicha> {

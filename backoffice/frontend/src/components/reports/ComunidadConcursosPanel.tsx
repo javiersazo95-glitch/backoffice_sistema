@@ -1,13 +1,24 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as api from '@/api/concursos';
 import type { ConcursoDatos, ConcursoFicha, ConcursoSituacion } from '@/api/concursos';
+import AuthedImage from '@/components/shared/AuthedImage';
 import Badge from '@/components/shared/Badge';
 import DetailRow from '@/components/shared/DetailRow';
 import Modal from '@/components/shared/Modal';
 import QueryErrorNotice from '@/components/shared/QueryErrorNotice';
 import UiIcon from '@/components/shared/UiIcon';
 import { formatDateTime } from '@/utils/formatters';
+import {
+  NOMBRE_CAMPO,
+  ORDEN_CAMPOS,
+  erroresDelServidor,
+  hayErrores,
+  pendientesEntreCorchetes,
+  validarConcurso,
+  type CampoConcurso,
+  type ErroresConcurso,
+} from './concursoValidacion';
 
 const SITUACION: Record<ConcursoSituacion, { label: string; tone: string }> = {
   BORRADOR: { label: 'Borrador', tone: '' },
@@ -44,7 +55,43 @@ const aLocal = (iso: string) => {
 };
 const aIso = (local: string) => (local ? new Date(local).toISOString() : '');
 
-const VACIO: ConcursoDatos = { titulo: '', premio: '', descripcion: '', bases: PLANTILLA_BASES, iniciaEn: '', terminaEn: '', soloCompradores: true };
+const VACIO: ConcursoDatos = {
+  titulo: '', premio: '', descripcion: '', bases: PLANTILLA_BASES, iniciaEn: '', terminaEn: '', soloCompradores: true, imagenUrl: null, premioValor: null,
+};
+
+const pesos = (n: number) => `$${Math.round(n).toLocaleString('es-CL').replace(/,/g, '.')}`;
+
+/** Así se ve la tarjeta del concurso en la app: imagen del premio con su estado, título, descripción, premio y plazo. */
+function VistaPrevia({ datos }: { datos: ConcursoDatos }) {
+  return (
+    <div style={{ border: '1px solid #DCE3EE', borderRadius: 16, padding: 12, background: '#fff', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', aspectRatio: '16 / 9', background: 'linear-gradient(135deg, #0A2149, #0056BF)' }}>
+        {datos.imagenUrl ? (
+          <AuthedImage src={datos.imagenUrl} alt="Imagen del premio" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        ) : (
+          <div style={{ position: 'absolute', left: 16, bottom: 16, right: 16, color: '#fff' }}>
+            <div style={{ fontSize: 11, color: '#FFF8DC', fontWeight: 700, textTransform: 'uppercase' }}>Gana</div>
+            <div style={{ fontSize: 18, fontWeight: 800 }}>{datos.premio || 'El premio'}</div>
+            <div style={{ fontSize: 11, opacity: 0.8 }}>Sin imagen: la app muestra esta portada con el regalo.</div>
+          </div>
+        )}
+        <span style={{ position: 'absolute', top: 10, left: 10, background: '#FFF4D6', color: '#8A6112', borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 700 }}>
+          ★ Concurso vigente
+        </span>
+      </div>
+      <strong style={{ fontSize: 17, color: '#0A2149' }}>{datos.titulo || 'Título del concurso'}</strong>
+      <span style={{ color: '#5B6B82', fontSize: 14 }}>{datos.descripcion || 'Descripción corta del concurso.'}</span>
+      <div style={{ background: '#FFF8DC', border: '1px solid #E4C56F', borderRadius: 12, padding: '8px 12px', fontSize: 14 }}>
+        <div style={{ fontSize: 11, color: '#8A6112', fontWeight: 700 }}>PREMIO</div>
+        <strong>{datos.premio || '—'}</strong>
+        {datos.premioValor ? <div style={{ color: '#5B6B82', fontSize: 12 }}>Valor referencial {pesos(datos.premioValor)}</div> : null}
+      </div>
+      <span style={{ color: '#5B6B82', fontSize: 12 }}>
+        {datos.iniciaEn && datos.terminaEn ? `${formatDateTime(datos.iniciaEn)} a ${formatDateTime(datos.terminaEn)} · cuenta regresiva hasta el cierre` : 'Define las fechas para ver el plazo.'}
+      </span>
+    </div>
+  );
+}
 
 function mensajeDe(err: unknown) {
   return (err as { response?: { data?: { message?: string } } }).response?.data?.message || 'No se pudo completar la acción.';
@@ -103,56 +150,252 @@ export default function ComunidadConcursosPanel() {
   );
 }
 
+/** Rojo de los campos por corregir. */
+const ROJO = '#B42318';
+const conError = (hay: boolean) => (hay ? { borderColor: ROJO, boxShadow: `0 0 0 1px ${ROJO}`, background: '#FEF3F2' } : undefined);
+
+function MensajeCampo({ id, texto }: { id: string; texto?: string }) {
+  if (!texto) return null;
+  return <span id={id} role="alert" style={{ color: ROJO, fontWeight: 600, fontSize: 12 }}>{texto}</span>;
+}
+
 function Formulario({ ficha, onGuardado }: { ficha: ConcursoFicha | null; onGuardado: (f: ConcursoFicha) => void }) {
   const [datos, setDatos] = useState<ConcursoDatos>(ficha ?? VACIO);
   const [error, setError] = useState<string | null>(null);
   const [sinGuardar, setSinGuardar] = useState(ficha == null);
-  const cambiar = (cambio: Partial<ConcursoDatos>) => { setDatos((d) => ({ ...d, ...cambio })); setSinGuardar(true); };
+  // Lo que respondió el servidor, por campo; se borra el de cada campo al editarlo.
+  const [delServidor, setDelServidor] = useState<ErroresConcurso>({});
+  // Tras el primer intento de guardar o publicar, cada campo se marca en rojo apenas falta algo.
+  const [intento, setIntento] = useState<'guardar' | 'publicar' | null>(null);
+  const basesRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+
+  const cambiar = (cambio: Partial<ConcursoDatos>) => {
+    setDatos((d) => ({ ...d, ...cambio }));
+    setSinGuardar(true);
+    setDelServidor((e) => {
+      const sigue = { ...e };
+      (Object.keys(cambio) as CampoConcurso[]).forEach((k) => delete sigue[k]);
+      return sigue;
+    });
+  };
+
+  const locales = intento ? validarConcurso(datos, intento === 'publicar') : {};
+  const errores: ErroresConcurso = { ...delServidor, ...locales };
+  const pendientes = pendientesEntreCorchetes(datos.bases);
+
+  /** Lleva la vista al primer campo en rojo. */
+  const irAlPrimero = (lista: ErroresConcurso) => {
+    const primero = ORDEN_CAMPOS.find((c) => lista[c]);
+    if (!primero) return;
+    window.setTimeout(() => {
+      const el = formRef.current?.querySelector<HTMLElement>(`[data-campo="${primero}"]`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.focus();
+    }, 0);
+  };
+
+  const alFallar = (e: unknown) => {
+    const porCampo = erroresDelServidor(e);
+    setDelServidor(porCampo);
+    setError(hayErrores(porCampo) ? null : mensajeDe(e));
+    irAlPrimero(porCampo);
+  };
 
   const guardar = useMutation({
     mutationFn: () => api.guardarConcurso(ficha?.id ?? null, datos),
-    onSuccess: (f) => { setError(null); setSinGuardar(false); onGuardado(f); },
-    onError: (e) => setError(mensajeDe(e)),
+    onSuccess: (f) => { setError(null); setDelServidor({}); setSinGuardar(false); onGuardado(f); },
+    onError: alFallar,
   });
+  // Publicar guarda antes lo que haya cambiado: así nunca se publica algo distinto de lo que se ve.
   const publicar = useMutation({
-    mutationFn: () => api.publicarConcurso(ficha!.id),
-    onSuccess: (f) => onGuardado(f),
-    onError: (e) => setError(mensajeDe(e)),
+    mutationFn: async () => {
+      const guardada = sinGuardar || !ficha ? await api.guardarConcurso(ficha?.id ?? null, datos) : ficha;
+      setSinGuardar(false);
+      return api.publicarConcurso(guardada.id);
+    },
+    onSuccess: (f) => { setError(null); setDelServidor({}); onGuardado(f); },
+    onError: alFallar,
   });
+  const subir = useMutation({
+    mutationFn: (archivo: File) => api.subirImagenConcurso(archivo),
+    onSuccess: (url) => { setError(null); cambiar({ imagenUrl: url }); },
+    onError: (e) => setDelServidor((d) => ({ ...d, imagenUrl: mensajeDe(e) })),
+  });
+  const elegirImagen = (archivo: File | undefined) => {
+    if (!archivo) return;
+    if (!/^image\/(jpeg|png)$/.test(archivo.type)) { setDelServidor((d) => ({ ...d, imagenUrl: 'La imagen debe ser JPG o PNG.' })); return; }
+    if (archivo.size > 5 * 1024 * 1024) { setDelServidor((d) => ({ ...d, imagenUrl: 'La imagen no puede pesar más de 5 MB.' })); return; }
+    subir.mutate(archivo);
+  };
+
+  const intentarGuardar = () => {
+    setIntento('guardar');
+    const faltan = validarConcurso(datos, false);
+    if (hayErrores(faltan)) { irAlPrimero(faltan); return; }
+    guardar.mutate();
+  };
+  const intentarPublicar = () => {
+    setIntento('publicar');
+    const faltan = validarConcurso(datos, true);
+    if (hayErrores(faltan)) { irAlPrimero(faltan); return; }
+    if (window.confirm('¿Publicar el concurso? Después ya no se pueden cambiar el premio, el plazo ni las bases.')) publicar.mutate();
+  };
+
+  /** Selecciona en las bases el texto entre corchetes para escribir encima. */
+  const irAPendiente = (texto: string) => {
+    const area = basesRef.current;
+    if (!area) return;
+    const desde = area.value.indexOf(texto);
+    if (desde < 0) return;
+    area.focus();
+    area.setSelectionRange(desde, desde + texto.length);
+    // Lleva la línea a la vista dentro del cuadro de texto.
+    const lineas = area.value.slice(0, desde).split('\n').length;
+    area.scrollTop = Math.max(0, (lineas - 3) * 20);
+  };
+
   const campo = { display: 'flex', flexDirection: 'column' as const, gap: 4, fontWeight: 700 };
+  const ayuda = { fontWeight: 400, fontSize: 12, color: '#5B6B82' };
+  const props = (c: CampoConcurso) => ({
+    'data-campo': c,
+    'aria-invalid': errores[c] ? true : undefined,
+    'aria-describedby': errores[c] ? `error-${c}` : undefined,
+    style: conError(!!errores[c]),
+  });
+  const listaErrores = ORDEN_CAMPOS.filter((c) => errores[c]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <label style={campo}>Título<input className="input" maxLength={120} value={datos.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} /></label>
-      <label style={campo}>Premio<input className="input" maxLength={160} value={datos.premio} onChange={(e) => cambiar({ premio: e.target.value })} /></label>
-      <label style={campo}>Descripción corta (se ve en el banner)<input className="input" maxLength={300} value={datos.descripcion} onChange={(e) => cambiar({ descripcion: e.target.value })} /></label>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
+    <div ref={formRef} style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: '1 1 420px', minWidth: 0 }}>
+      <label style={campo}>
+        Título
+        <input className="input" maxLength={120} value={datos.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} {...props('titulo')} />
+        <MensajeCampo id="error-titulo" texto={errores.titulo} />
+      </label>
+      <label style={campo}>
+        Premio
+        <input className="input" maxLength={160} placeholder="Ej.: Gift Card de $100.000 en combustible" value={datos.premio} onChange={(e) => cambiar({ premio: e.target.value })} {...props('premio')} />
+        <MensajeCampo id="error-premio" texto={errores.premio} />
+      </label>
+      <label style={campo}>
+        Valor del premio en pesos (opcional)
+        <input
+          className="input"
+          inputMode="numeric"
+          placeholder="Ej.: 100000"
+          value={datos.premioValor ?? ''}
+          onChange={(e) => { const limpio = e.target.value.replace(/\D/g, ''); cambiar({ premioValor: limpio ? Number(limpio) : null }); }}
+          {...props('premioValor')}
+        />
+        <span style={ayuda}>Se muestra en el detalle y suma en «en premios entregados» cuando hay ganador.</span>
+        <MensajeCampo id="error-premioValor" texto={errores.premioValor} />
+      </label>
+      <label style={campo}>
+        Descripción corta (se ve en la tarjeta)
+        <input className="input" maxLength={300} value={datos.descripcion} onChange={(e) => cambiar({ descripcion: e.target.value })} {...props('descripcion')} />
+        <MensajeCampo id="error-descripcion" texto={errores.descripcion} />
+      </label>
+      <div style={campo}>
+        Imagen del premio
+        <span style={ayuda}>JPG o PNG hasta 5 MB, idealmente horizontal (16:9). Sin imagen, la app muestra una portada con el regalo.</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+          <label className="secondary-button" data-campo="imagenUrl" tabIndex={-1} style={{ cursor: subir.isPending ? 'wait' : 'pointer', fontWeight: 600, ...conError(!!errores.imagenUrl) }}>
+            {subir.isPending ? 'Subiendo...' : datos.imagenUrl ? 'Cambiar imagen' : 'Subir imagen'}
+            <input type="file" accept="image/jpeg,image/png" hidden disabled={subir.isPending} onChange={(e) => { elegirImagen(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          {datos.imagenUrl && (
+            <button type="button" className="row-action" style={{ width: 'auto', padding: '6px 12px' }} onClick={() => cambiar({ imagenUrl: null })}>Quitar imagen</button>
+          )}
+        </div>
+        <MensajeCampo id="error-imagenUrl" texto={errores.imagenUrl} />
+      </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-        <label style={campo}>Comienza<input type="datetime-local" className="input" value={aLocal(datos.iniciaEn)} onChange={(e) => cambiar({ iniciaEn: aIso(e.target.value) })} /></label>
-        <label style={campo}>Cierra<input type="datetime-local" className="input" value={aLocal(datos.terminaEn)} onChange={(e) => cambiar({ terminaEn: aIso(e.target.value) })} /></label>
+        <label style={campo}>
+          Comienza
+          <input type="datetime-local" className="input" value={aLocal(datos.iniciaEn)} onChange={(e) => cambiar({ iniciaEn: aIso(e.target.value) })} {...props('iniciaEn')} />
+          <MensajeCampo id="error-iniciaEn" texto={errores.iniciaEn} />
+        </label>
+        <label style={campo}>
+          Cierra
+          <input type="datetime-local" className="input" value={aLocal(datos.terminaEn)} onChange={(e) => cambiar({ terminaEn: aIso(e.target.value) })} {...props('terminaEn')} />
+          <MensajeCampo id="error-terminaEn" texto={errores.terminaEn} />
+        </label>
       </div>
       <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <input type="checkbox" checked={datos.soloCompradores} onChange={(e) => cambiar({ soloCompradores: e.target.checked })} />
         Participan solo compradores
       </label>
-      <label style={campo}>
-        Bases (borrador de partida: completa lo que está entre corchetes y hazlas revisar)
-        <textarea className="input" rows={12} style={{ width: '100%', resize: 'vertical', fontWeight: 400 }} value={datos.bases} onChange={(e) => cambiar({ bases: e.target.value })} />
-      </label>
+      <div style={campo}>
+        <label htmlFor="concurso-bases">Bases (borrador de partida: completa lo que está entre corchetes y hazlas revisar)</label>
+        {pendientes.length > 0 && (
+          <div
+            style={{
+              display: 'flex', flexDirection: 'column', gap: 6, padding: 10, borderRadius: 10, fontWeight: 400,
+              background: errores.bases ? '#FEF3F2' : '#FFF8E5', border: `1px solid ${errores.bases ? ROJO : '#E4C56F'}`,
+            }}
+          >
+            <span style={{ fontSize: 13, color: errores.bases ? ROJO : '#8A6112', fontWeight: 700 }}>
+              {`Por completar en las bases (${pendientes.length}). Toca uno para ir a él:`}
+            </span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {pendientes.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => irAPendiente(p)}
+                  style={{ border: `1px solid ${errores.bases ? ROJO : '#E4C56F'}`, background: '#fff', borderRadius: 999, padding: '3px 10px', fontSize: 12, cursor: 'pointer', color: '#1F2A3D' }}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <textarea
+          id="concurso-bases"
+          ref={basesRef}
+          className="input"
+          rows={12}
+          value={datos.bases}
+          onChange={(e) => cambiar({ bases: e.target.value })}
+          {...props('bases')}
+          style={{ width: '100%', resize: 'vertical', fontWeight: 400, ...conError(!!errores.bases) }}
+        />
+        <MensajeCampo id="error-bases" texto={errores.bases} />
+      </div>
+
+      {listaErrores.length > 0 && (
+        <div className="notice notice-error" role="alert">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <p style={{ fontWeight: 700 }}>
+            <UiIcon name="alert" /> {intento === 'publicar' ? 'Para publicar falta corregir:' : 'Para guardar falta corregir:'}
+          </p>
+          <ul style={{ margin: '4px 0 0', paddingLeft: 20 }}>
+            {listaErrores.map((c) => (
+              <li key={c}>
+                <button type="button" onClick={() => irAlPrimero({ [c]: errores[c] })} style={{ background: 'none', border: 'none', padding: 0, color: ROJO, textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}>
+                  {NOMBRE_CAMPO[c]}
+                </button>
+                {`: ${errores[c]}`}
+              </li>
+            ))}
+          </ul>
+          </div>
+        </div>
+      )}
       {error && <div className="notice notice-error" role="alert"><p><UiIcon name="alert" /> {error}</p></div>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-        <button type="button" className="secondary-button" disabled={guardar.isPending} onClick={() => guardar.mutate()}>Guardar borrador</button>
-        {ficha && (
-          <button
-            type="button"
-            className="primary-button"
-            disabled={publicar.isPending || sinGuardar}
-            title={sinGuardar ? 'Guarda los cambios antes de publicar' : undefined}
-            onClick={() => { if (window.confirm('¿Publicar el concurso? Después ya no se pueden cambiar el premio, el plazo ni las bases.')) publicar.mutate(); }}
-          >
-            Publicar
-          </button>
-        )}
+        <button type="button" className="secondary-button" disabled={guardar.isPending || publicar.isPending || subir.isPending} onClick={intentarGuardar}>Guardar borrador</button>
+        <button type="button" className="primary-button" disabled={guardar.isPending || publicar.isPending || subir.isPending} onClick={intentarPublicar}>
+          {publicar.isPending ? 'Publicando...' : 'Publicar'}
+        </button>
       </div>
+    </div>
+    <div style={{ flex: '0 1 320px', minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8, position: 'sticky', top: 0 }}>
+      <strong>Así se verá en la app</strong>
+      <VistaPrevia datos={datos} />
+    </div>
     </div>
   );
 }
@@ -175,7 +418,8 @@ function Seguimiento({ ficha, onCambio }: { ficha: ConcursoFicha; onCambio: () =
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div><Badge text={SITUACION[ficha.situacion]?.label ?? ficha.situacion} variant={SITUACION[ficha.situacion]?.tone ?? ''} /></div>
-      <DetailRow label="Premio" value={ficha.premio} />
+      {ficha.imagenUrl && <AuthedImage src={ficha.imagenUrl} alt="Imagen del premio" style={{ width: '100%', maxWidth: 420, aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 12 }} />}
+      <DetailRow label="Premio" value={ficha.premioValor ? `${ficha.premio} · ${pesos(ficha.premioValor)}` : ficha.premio} />
       <DetailRow label="Plazo" value={`${formatDateTime(ficha.iniciaEn)} a ${formatDateTime(ficha.terminaEn)}`} />
       <DetailRow label="Participan" value={ficha.soloCompradores ? 'Solo compradores' : 'Todos los perfiles'} />
       <DetailRow label="Publicado por" value={ficha.publicadoPor || '—'} />
