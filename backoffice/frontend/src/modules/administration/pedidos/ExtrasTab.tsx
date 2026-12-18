@@ -28,6 +28,10 @@ const ESTADO: Record<string, [string, string]> = {
 
 const estadoDe = (estado: string) => ESTADO[estado] ?? [estado, 'tone-gray'];
 
+const USO: Record<string, string> = { REPUESTO: 'Repuesto', ENCARGO: 'Encargo', FALLA: 'Falla' };
+/** «Repuesto: Pastillas Bosch», o null si todavía no elige dónde usarlo. */
+const usadoEn = (c: CompraExtra) => (c.usadoEn ? `${USO[c.usadoEn.split(':')[0] ?? ''] ?? 'Usado en'}: ${c.usadoDetalle ?? `#${c.usadoEn.split(':')[1]}`}` : null);
+
 async function verDocumento(id: number) {
   try {
     window.open(await getUrlDocumentoExtra(id), '_blank', 'noopener');
@@ -46,17 +50,20 @@ export default function ExtrasTab({ onBoletas }: { onBoletas: () => void }) {
   const [query, setQuery] = useState('');
   const [perfil, setPerfil] = useState<'todos' | PerfilCuenta>('todos');
   const [doc, setDoc] = useState<'todas' | 'sin' | 'con'>('todas');
+  // Un pago que quedó a medias en Flow no es una venta: por defecto se ven las pagadas.
+  const [estado, setEstado] = useState<'pagadas' | 'todas'>('pagadas');
 
   const sinDocumento = useMemo(() => (data ?? []).filter((c) => c.porFacturar).length, [data]);
   const filas = useMemo(() => {
     const term = normalizeText(query);
     return (data ?? []).filter((c) => {
       if (perfil !== 'todos' && c.perfil !== perfil) return false;
+      if (estado === 'pagadas' && c.estado !== 'PAGADO') return false;
       if (doc === 'sin' && !c.porFacturar) return false;
       if (doc === 'con' && !c.documentoFolio) return false;
       return !term || normalizeText(`${c.codigo} ${c.nombre ?? ''} ${c.email ?? ''} ${c.extraNombre}`).includes(term);
     });
-  }, [data, query, perfil, doc]);
+  }, [data, query, perfil, doc, estado]);
 
   const metricas = useMemo(() => {
     const pagadas = (data ?? []).filter((c) => c.estado === 'PAGADO');
@@ -77,7 +84,7 @@ export default function ExtrasTab({ onBoletas }: { onBoletas: () => void }) {
 
   const documento = (c: CompraExtra) => (c.documentoFolio
     ? <span className="status-pill tone-green">{c.documentoTipo === 'FACTURA' ? 'Factura' : 'Boleta'} · {c.documentoFolio}</span>
-    : c.porFacturar ? <span className="status-pill tone-red">Pendiente</span> : <span className="status-pill tone-gray">—</span>);
+    : c.porFacturar ? <span className="status-pill tone-red">{c.documentoSolicitado === 'FACTURA' ? 'Pidió factura' : 'Pendiente'}</span> : <span className="status-pill tone-gray">—</span>);
   const vigencia = (c: CompraExtra) => (c.vigenciaDesde && c.vigenciaHasta
     ? `${formatDate(c.vigenciaDesde)} al ${formatDate(c.vigenciaHasta)}` : c.periodo ?? '—');
   const vacio = data?.length
@@ -107,6 +114,10 @@ export default function ExtrasTab({ onBoletas }: { onBoletas: () => void }) {
             <option value="todos">Todos los perfiles</option>
             {(Object.keys(ETIQUETA_PERFIL) as PerfilCuenta[]).map((p) => <option key={p} value={p}>{ETIQUETA_PERFIL[p]}</option>)}
           </select>
+          <select className="select" value={estado} onChange={(e) => setEstado(e.target.value as typeof estado)} aria-label="Estado del pago">
+            <option value="pagadas">Solo pagadas</option>
+            <option value="todas">Todas (con pendientes y rechazadas)</option>
+          </select>
           <div className="module-tabs" style={{ marginLeft: 'auto' }}>
             {([['todas', 'Todas'], ['sin', `Sin documento (${sinDocumento})`], ['con', 'Con documento']] as const).map(([valor, label]) => (
               <button key={valor} type="button" className={doc === valor ? 'active' : ''} onClick={() => setDoc(valor)}>{label}</button>
@@ -124,6 +135,7 @@ export default function ExtrasTab({ onBoletas }: { onBoletas: () => void }) {
                   { label: 'Monto', value: formatMoney(c.monto) },
                   { label: 'Tipo', value: CATEGORIA[c.categoria] ?? c.categoria },
                   { label: 'Vigencia', value: vigencia(c) },
+                  ...(usadoEn(c) ? [{ label: 'Usado en', value: usadoEn(c) ?? '', wide: true }] : []),
                   { label: 'Pagado', value: c.pagadoAt ? formatDateTimeLocal(c.pagadoAt) : '—' },
                   { label: 'Correo', value: c.email ?? '—', wide: true },
                 ]}
@@ -153,7 +165,11 @@ export default function ExtrasTab({ onBoletas }: { onBoletas: () => void }) {
                     <strong>{c.nombre ?? 'Sin nombre'}</strong>
                     <small style={{ display: 'block', color: '#64748b' }}>{ETIQUETA_PERFIL[c.perfil]} · {c.email ?? 'sin correo'}</small>
                   </td>
-                  <td>{c.extraNombre}{c.cantidad > 1 ? ` ×${c.cantidad}` : ''}</td>
+                  <td>
+                    {c.extraNombre}{c.cantidad > 1 ? ` ×${c.cantidad}` : ''}
+                    {usadoEn(c) && <small style={{ display: 'block', color: '#64748b' }}>{usadoEn(c)}</small>}
+                    {c.carrito && <small style={{ display: 'block', color: '#94a3b8' }}>Carrito {c.carrito}</small>}
+                  </td>
                   <td>{CATEGORIA[c.categoria] ?? c.categoria}</td>
                   <td>{vigencia(c)}</td>
                   <td className="value-cell">{formatMoney(c.monto)}</td>

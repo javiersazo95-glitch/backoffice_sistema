@@ -1,5 +1,7 @@
 import apiClient from './client';
 import { getValidationDocument, previewDocument, saveDocument } from './capturers';
+import type { ReportResponse } from '@/types/report';
+import type { CompraExtra } from './pedidosCuenta';
 
 /** Expediente de una automotora (`AutomotoraDTOs.Respuesta` del backend, `/api/v1/sellers/dealers`). */
 export type DealerStatus = 'SIN_SOLICITUD' | 'PENDIENTE' | 'POR_CORREGIR' | 'APROBADO' | 'RECHAZADO' | 'SUSPENDIDO';
@@ -55,4 +57,83 @@ export async function viewDealerDocument(id: number, tipo: DealerDocumentType) {
 
 export async function downloadDealerDocument(id: number, tipo: DealerDocumentType, nombre: string) {
   saveDocument(await getValidationDocument(`${BASE}/${id}/documents/${tipo}`), nombre);
+}
+
+// ------------------------------------------------------------------ seguimiento (Vendedores y talleres → Automotoras)
+
+
+/** Una automotora en el listado de seguimiento (`GET /sellers/dealers/seguimiento`). */
+export interface DealerTracking {
+  automotora: DealerRecord;
+  cuentaActiva: boolean;
+  userProfileUrl: string | null;
+  reportes: number;
+  avisosActivos: number;
+  avisosPausados: number;
+  vendidos: number;
+  comprasTiendita: number;
+  montoTiendita: number;
+  createdAt: string | null;
+  ultimaActividad: string | null;
+}
+
+export interface DealerFleetAd {
+  id: number;
+  estado: string;
+  precio: number | null;
+  modalidad: string;
+  publicadoEn: string | null;
+  vendidoEn: string | null;
+  diasPublicado: number;
+  vistas: number;
+  vistas7d: number;
+  favoritos: number;
+  preguntasSinResponder: number;
+  ofertasActivas: number;
+  mejorOferta: number | null;
+  mensajesSinLeer: number;
+  fotosPropias: boolean;
+  mensajes: number;
+  ofertasRecibidas: number;
+}
+
+export interface DealerFleetCar {
+  garageVehiculoId: number;
+  enGarage: boolean;
+  titulo: string;
+  patente: string | null;
+  anio: number | null;
+  km: number | null;
+  imagenUrl: string | null;
+  version: string | null;
+  combustible: string | null;
+  aviso: DealerFleetAd | null;
+}
+
+export interface DealerPanel {
+  cupos: { vehiculos: number; vehiculosMax: number; avisos: number; avisosMax: number };
+  conteos: { sinPublicar: number; publicados: number; pausados: number; vendidos: number };
+  totales: {
+    vistas: number; vistas7d: number; vistas30d: number; favoritos: number; preguntasSinResponder: number;
+    ofertasPorResponder: number; mensajesSinLeer: number; mensajes: number; ofertasRecibidas: number;
+  };
+  flota: DealerFleetCar[];
+}
+
+export interface DealerProfileData {
+  resumen: DealerTracking;
+  /** null si la flota no se pudo armar: la ficha se muestra igual. */
+  panel: DealerPanel | null;
+  reportes: ReportResponse[];
+  compras: CompraExtra[];
+}
+
+export async function getDealerTracking(): Promise<DealerTracking[]> {
+  const response = await apiClient.get<DealerTracking[]>(`${BASE}/seguimiento`);
+  return Array.isArray(response.data) ? response.data : [];
+}
+
+export async function getDealerProfile(id: number): Promise<DealerProfileData> {
+  const response = await apiClient.get<DealerProfileData>(`${BASE}/${id}/ficha`);
+  return response.data;
 }

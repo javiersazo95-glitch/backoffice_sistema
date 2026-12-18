@@ -5,6 +5,7 @@ import { FLAG_NAV_MANTENEDOR } from '@/types/remoteConfig';
 import UiIcon from '@/components/shared/UiIcon';
 import { MANTENEDOR_URL } from '@/components/shared/mantenedorUrl';
 import { useFlag } from '@/hooks/useRemoteConfig';
+import { useAlertaReels } from '@/hooks/useAlertaReels';
 import { getMantenedorNavItem, getVisibleSections } from './navConfig';
 
 
@@ -14,9 +15,15 @@ interface SidebarProps {
   onMobileClose?: () => void;
 }
 
+/** El menú que se alumbra cuando entran peticiones de reel. */
+const RUTA_REELS = '/confianza/sellers';
+
 export default function Sidebar({ user, mobileOpen, onMobileClose }: SidebarProps) {
   const location = useLocation();
   const isHome = location.pathname === '/';
+
+  // Los reels pagados sin tomar alumbran «Vendedores y talleres» hasta que el equipo los atiende.
+  const { nuevas: reelsNuevos } = useAlertaReels();
 
   const visibleSections = useMemo(
     () => getVisibleSections(user, location.pathname),
@@ -61,15 +68,18 @@ export default function Sidebar({ user, mobileOpen, onMobileClose }: SidebarProp
                 const isActive = item.exact
                   ? location.pathname === basePath && (!searchQuery || location.search === searchQuery)
                   : location.pathname.startsWith(basePath) && (!searchQuery || location.search === searchQuery);
+                const alerta = item.path === RUTA_REELS && reelsNuevos > 0;
+                const badge = alerta ? reelsNuevos : item.badge;
                 return (
                   <Link
                     key={item.path}
-                    to={item.path}
-                    className={`nav-link${isActive ? ' active' : ''}`}
+                    to={alerta ? `${RUTA_REELS}?tab=reels` : item.path}
+                    className={`nav-link${isActive ? ' active' : ''}${alerta ? ' nav-link--alerta' : ''}`}
+                    title={alerta ? `${reelsNuevos} ${reelsNuevos === 1 ? 'petición de reel nueva' : 'peticiones de reel nuevas'}` : undefined}
                   >
                     <span className="nav-icon"><UiIcon name={item.icon} /></span>
                     {item.label}
-                    {item.badge > 0 && <span className="nav-badge">{item.badge}</span>}
+                    {badge > 0 && <span className="nav-badge">{badge}</span>}
                   </Link>
                 );
               })}

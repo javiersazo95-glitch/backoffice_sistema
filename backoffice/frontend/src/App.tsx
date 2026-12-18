@@ -14,6 +14,7 @@ import SupportPage from '@/modules/support/SupportPage';
 import DashboardPage from '@/components/dashboard/DashboardPage';
 import FichaTiendaPage from '@/components/sellers/FichaTiendaPage';
 import FichaTallerPage from '@/components/workshops/FichaTallerPage';
+import FichaAutomotoraPage from '@/components/dealers/FichaAutomotoraPage';
 import SellersWorkshopsPage from '@/components/sellers/SellersWorkshopsPage';
 import PublicationTrackingPage from '@/components/tracking/PublicationTrackingPage';
 import CapturersPage from '@/components/capturers/CapturersPage';
@@ -175,6 +176,9 @@ export default function App() {
       } />
       <Route path="/confianza/ficha-taller/:id" element={
         <RequireArea area="MEDIACION_CONFIANZA"><AppShell noSidebar><FichaTallerPage /></AppShell></RequireArea>
+      } />
+      <Route path="/confianza/ficha-automotora/:id" element={
+        <RequireArea area="MEDIACION_CONFIANZA"><AppShell noSidebar><FichaAutomotoraPage /></AppShell></RequireArea>
       } />
       <Route path="/confianza/*" element={
         <RequireArea area="MEDIACION_CONFIANZA">

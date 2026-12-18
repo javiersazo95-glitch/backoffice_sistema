@@ -15,3 +15,7 @@ export function abrirFichaTienda(id: number) {
 export function abrirFichaTaller(id: number, pestana?: string) {
   abrirEnPestana(`confianza/ficha-taller/${id}${pestana ? `?pestana=${encodeURIComponent(pestana)}` : ''}`);
 }
+
+export function abrirFichaAutomotora(id: number, pestana?: string) {
+  abrirEnPestana(`confianza/ficha-automotora/${id}${pestana ? `?pestana=${encodeURIComponent(pestana)}` : ''}`);
+}

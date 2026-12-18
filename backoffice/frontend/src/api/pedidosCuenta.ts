@@ -57,6 +57,13 @@ export interface CompraExtra {
   documentoFolio: string | null;
   documentoFechaEmision: string | null;
   porFacturar: boolean;
+  /** Compras pagadas juntas en la Tiendita comparten carrito (TDT-…). */
+  carrito: string | null;
+  /** Lo que pidió al pagar: BOLETA o FACTURA (con sus datos, que «Boletas pendientes» ya sugiere). */
+  documentoSolicitado: string | null;
+  /** Dónde usa lo comprado por uso: REPUESTO:id, ENCARGO:id o FALLA:id, y su nombre. */
+  usadoEn: string | null;
+  usadoDetalle: string | null;
 }
 
 export interface ItemPendiente {
@@ -135,3 +142,59 @@ export const ETIQUETA_PERFIL: Record<PerfilCuenta, string> = {
   AUTOMOTORA: 'Automotora',
   COMPRADOR: 'Comprador',
 };
+
+// ------------------------------------------------------------------ peticiones de reel (Gestión de Confianza)
+
+export type EstadoReel = 'NUEVA' | 'EN_PRODUCCION' | 'POR_APROBAR' | 'PUBLICADA' | 'CANCELADA';
+
+export interface PeticionReel {
+  id: number;
+  codigo: string;
+  perfil: PerfilCuenta;
+  /** La tienda (proveedor) o el usuario. */
+  duenoId: number;
+  /** Con qué id se abre su ficha en Confianza; null en un comprador. */
+  fichaId: number | null;
+  usuarioId: number;
+  nombre: string | null;
+  email: string | null;
+  rut: string | null;
+  extraCodigo: string;
+  extraNombre: string;
+  cantidad: number;
+  periodo: string | null;
+  monto: number;
+  metodoPago: string | null;
+  pagadoAt: string | null;
+  vigenciaDesde: string | null;
+  vigenciaHasta: string | null;
+  solicitud: string | null;
+  estado: EstadoReel;
+  notas: string | null;
+  link: string | null;
+  responsable: string | null;
+  actualizadaAt: string | null;
+  publicadaAt: string | null;
+}
+
+export async function getPeticionesReel() {
+  const { data } = await apiClient.get<PeticionReel[]>('/sellers/reels');
+  return Array.isArray(data) ? data : [];
+}
+
+export async function actualizarPeticionReel(id: number, cambio: { estado: EstadoReel; notas: string | null; link: string | null }) {
+  const { data } = await apiClient.patch<PeticionReel>(`/sellers/reels/${id}`, cambio);
+  return data;
+}
+
+/** Lo que alumbra el menú y el tab: reels pagados sin tomar, los abiertos y desde cuándo espera el más antiguo. */
+export interface AlertaReels {
+  nuevas: number;
+  abiertas: number;
+  nuevaMasAntigua: string | null;
+}
+
+export async function getAlertaReels() {
+  const { data } = await apiClient.get<AlertaReels>('/sellers/reels/alerta');
+  return data;
+}
