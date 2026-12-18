@@ -74,11 +74,11 @@ export function buildAdminInsights(input: AdminInsightInput): Insight[] {
 
   if (input.rechargesWithoutDocument > 0) {
     items.push({
-      id: 'recargas',
+      id: 'boletas',
       tone: 'warn',
-      text: `${input.rechargesWithoutDocument} ${plural(input.rechargesWithoutDocument, 'compra de Monedas no tiene', 'compras de Monedas no tienen')} boleta o factura emitida. Emítela en el Portal MIPYME y súbela a la recarga.`,
-      actionLabel: 'Ver recargas',
-      to: '/administracion/pedidos?tab=publicidad',
+      text: `${input.rechargesWithoutDocument} ${plural(input.rechargesWithoutDocument, 'perfil tiene', 'perfiles tienen')} compras de planes o de la Tiendita sin boleta o factura. Emite un documento por perfil y súbelo: le llega en un solo correo.`,
+      actionLabel: 'Ver boletas pendientes',
+      to: '/administracion/pedidos?boletas=1',
     });
   }
 

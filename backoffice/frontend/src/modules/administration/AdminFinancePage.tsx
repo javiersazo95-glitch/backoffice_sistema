@@ -95,6 +95,10 @@ import { KpiTile, ActionQueue, InsightList, MiniBars, DashboardSection } from '@
 import { buildCashEntries, etiquetaConceptoPlan, etiquetaIngreso, summarizeCash } from './cash';
 import { buildAdminInsights } from './admin.insights';
 import { RecordCard, RecordList, EmptyState } from '@/components/mobile';
+import SuscripcionesTab from './pedidos/SuscripcionesTab';
+import ExtrasTab from './pedidos/ExtrasTab';
+import BoletasPendientesModal from './pedidos/BoletasPendientesModal';
+import { getBoletasPendientes } from '@/api/pedidosCuenta';
 
 type SelectableView = 'pedidos' | 'liquidaciones' | 'gastos';
 type PageView = SelectableView | 'retiros' | 'ingresos' | 'caja';
@@ -104,6 +108,13 @@ type PartnerTab = 'ingresos' | 'retiros';
 type CajaExpenseTab = 'caja' | 'gastos';
 /** Filtro de origen de ingresos en la tabla de Caja. */
 type CajaSourceFilter = 'todos' | 'pedidos' | 'publicidad' | 'planes';
+
+/** Tabs del menú Pedidos. Las Monedas ya no se muestran aquí: el enlace antiguo ?tab=publicidad abre Extras. */
+type PedidosTab = 'pedidos' | 'suscripciones' | 'extras';
+function pedidosTabDe(tab: string | null): PedidosTab | null {
+  if (tab === 'pedidos' || tab === 'suscripciones' || tab === 'extras') return tab;
+  return tab === 'publicidad' ? 'extras' : null;
+}
 
 /** El despacho integra la venta gravada: todos los cobros siguientes usan esta base. */
 /**
@@ -715,19 +726,13 @@ function AdminFinancePageContent() {
   /** Tab del menú Pedidos: ventas de repuestos o compras de Monedas (activación de agenda). */
   const [searchParams] = useSearchParams();
   /** Tab del menú Pedidos: ventas de repuestos o compras de Monedas (activación de agenda). */
-  const [ordersTab, setOrdersTab] = useState<'pedidos' | 'publicidad'>(() => searchParams.get('tab') === 'publicidad' ? 'publicidad' : 'pedidos');
+  const [ordersTab, setOrdersTab] = useState<PedidosTab>(() => pedidosTabDe(searchParams.get('tab')) ?? 'pedidos');
+  /** Popup «Boletas pendientes»: todo lo que se le debe facturar a cada perfil, planes y Tiendita juntos. */
+  const [boletasOpen, setBoletasOpen] = useState(() => searchParams.get('boletas') === '1');
   /** Tab del menú Caja y gastos: 'caja' o 'gastos'. */
   const [cajaExpenseTab, setCajaExpenseTab] = useState<CajaExpenseTab>('caja');
   const [cajaSourceFilter, setCajaSourceFilter] = useState<CajaSourceFilter>('todos');
   const [cajaQuery, setCajaQuery] = useState('');
-  const [advertisingQuery, setAdvertisingQuery] = useState('');
-  /**
-   * Filtro de documento tributario del tab Monedas. Arranca en 'todas': el tab es el registro
-   * de las compras de Monedas, y abrirlo solo con las pendientes de documento hacia que, con todo
-   * emitido, pareciera que nunca se habia comprado nada. El boton "Sin documento (N)" sigue
-   * mostrando cuantas faltan.
-   */
-  const [advertisingDocFilter, setAdvertisingDocFilter] = useState<'todas' | 'sin' | 'con'>('todas');
 
   /** Filtro de criticidad de Pedidos (?criticidad=critical|warning), para aterrizar desde el Resumen. */
   const [criticalityFilter, setCriticalityFilter] = useState<'critical' | 'warning' | ''>('');
@@ -736,10 +741,9 @@ function AdminFinancePageContent() {
   // pedido>, ?criticidad=critical|warning, ?q=<numero de pedido> (desde Notas de credito, 9-oct).
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam === 'publicidad') {
-      setOrdersTab('publicidad');
-    } else if (tabParam === 'pedidos') {
-      setOrdersTab('pedidos');
+    const pedidosTab = pedidosTabDe(tabParam);
+    if (pedidosTab) {
+      setOrdersTab(pedidosTab);
     } else if (tabParam === 'gastos' || tabParam === 'caja') {
       setCajaExpenseTab(tabParam);
     }
@@ -837,18 +841,22 @@ function AdminFinancePageContent() {
     queryFn: administrationApi.getWithdrawals,
   });
   const { data: paidPayments = [], isError: paymentsError, refetch: refetchPayments } = useQuery({ queryKey: ['withdrawal-payments'], queryFn: administrationApi.getWithdrawalPayments });
-  // Compras de Monedas (activación de agenda): se muestran en su propio tab de Pedidos
-  // para no mezclarlas con las ventas de repuestos.
+  // Compras de Monedas (activación de agenda): ya no tienen tab en Pedidos, pero siguen entrando a Caja y a socios.
   const {
     data: advertising,
-    isLoading: advertisingLoading,
     isError: advertisingError,
-    error: advertisingErrorDetail,
     refetch: refetchAdvertising,
   } = useQuery({
     queryKey: ['advertising-orders'],
     queryFn: administrationApi.getAdvertisingOrders,
   });
+  // Perfiles con compras sin boleta (planes y Tiendita): el número del acceso rápido y del Resumen.
+  const { data: boletasPendientes, isLoading: boletasLoading, isError: boletasError, error: boletasErrorDetail, refetch: refetchBoletas } = useQuery({
+    queryKey: ['boletas-pendientes'],
+    queryFn: getBoletasPendientes,
+    enabled: activeView === 'pedidos' || activeView === 'resumen',
+  });
+
   // Implementación y mensualidad de los planes de las tiendas (I7): entran a Caja y a socios igual que las Monedas.
   const { data: ingresosPlanes = [], isError: planesError, refetch: refetchPlanes } = useQuery<IngresoPlan[]>({
     queryKey: ['ingresos-planes'],
@@ -894,63 +902,6 @@ function AdminFinancePageContent() {
     setImports(bootstrap.imports);
     setBackendWorkspace(bootstrap.workspace);
   }, [bootstrap]);
-
-  /** Compras de Monedas que calzan con la búsqueda del tab, sin mirar el filtro de documento. */
-  const searchedAdvertisingOrders = useMemo(() => {
-    const rows = advertising?.compras ?? [];
-    const term = normalizeText(advertisingQuery);
-    if (!term) return rows;
-    return rows.filter((row) => [row.codigo, row.comprador, row.correo, row.pack, row.metodoPago]
-      .some((value) => normalizeText(value ?? '').includes(term)));
-  }, [advertising, advertisingQuery]);
-
-  /** Lo que muestra la tabla: la búsqueda más el filtro de documento tributario. */
-  const filteredAdvertisingOrders = useMemo(() => {
-    if (advertisingDocFilter === 'sin') return searchedAdvertisingOrders.filter((row) => !row.documentoCargado);
-    if (advertisingDocFilter === 'con') return searchedAdvertisingOrders.filter((row) => row.documentoCargado);
-    return searchedAdvertisingOrders;
-  }, [searchedAdvertisingOrders, advertisingDocFilter]);
-
-  /** Cuantas recargas siguen sin su documento, sobre el total y no sobre lo filtrado. */
-  const advertisingSinDocumento = useMemo(
-    () => (advertising?.compras ?? []).filter((row) => !row.documentoCargado).length,
-    [advertising?.compras],
-  );
-
-  /**
-   * Las tarjetas son el total de compras de Monedas. Sin búsqueda se usan los acumulados que ya
-   * calcula el backend; con búsqueda se recalculan sobre lo buscado para que cuadren con la tabla.
-   * El filtro de documento NO las afecta: antes si lo hacia y, con todas las recargas ya
-   * facturadas, el tab abria con "0 compras / $0" aunque hubiera ventas.
-   */
-  const advertisingMetrics = useMemo(() => {
-    if (!normalizeText(advertisingQuery) && advertising) {
-      return {
-        cantidad: advertising.cantidadPedidos ?? advertising.compras.length,
-        monto: advertising.montoAcumulado ?? 0,
-        ganancia: advertising.gananciaAcumulada ?? 0,
-        comision: advertising.comisionPasarelaAcumulada ?? 0,
-        fichas: advertising.fichasVendidas ?? 0,
-      };
-    }
-    const rows = searchedAdvertisingOrders;
-    const sum = (pick: (row: AdvertisingOrder) => number) => rows.reduce((total, row) => total + (pick(row) || 0), 0);
-    return {
-      cantidad: rows.length,
-      monto: sum((row) => row.montoPagado),
-      ganancia: sum((row) => row.montoNeto),
-      comision: sum((row) => row.comisionPasarela),
-      fichas: sum((row) => row.cantidadFichas),
-    };
-  }, [advertising, advertisingQuery, searchedAdvertisingOrders]);
-
-  /** Texto del estado vacío del tab Monedas, según por qué quedó vacío. */
-  const advertisingEmptyText = useMemo(() => {
-    if (advertisingQuery) return 'No hay compras de Monedas que coincidan con la búsqueda.';
-    if (advertisingDocFilter === 'sin') return 'No hay recargas pendientes de documento. Mira "Todas" para ver el historial completo.';
-    if (advertisingDocFilter === 'con') return 'Ninguna recarga tiene todavía su boleta o factura emitida.';
-    return 'Todavía no se han registrado compras de Monedas para activar la agenda.';
-  }, [advertisingQuery, advertisingDocFilter]);
 
   const filteredOrders = useMemo(() => {
     const filter = filters.pedidos;
@@ -1017,59 +968,6 @@ function AdminFinancePageContent() {
 
   /** Métricas de las 3 tarjetas superiores de la vista Caja. */
   const cajaMetrics = useMemo(() => summarizeCash(cajaEntriesAll), [cajaEntriesAll]);
-
-  /**
-   * Abre el formulario del documento de una recarga. Si todavia no se emitio, precarga lo que
-   * corresponde: FACTURA con el RUT de la tienda cuando el comprador tiene RUT de empresa
-   * -- quien recarga es casi siempre un vendedor con giro y necesita el credito fiscal -- y
-   * BOLETA cuando no.
-   */
-  async function abrirDocumentoRecarga(row: AdvertisingOrder) {
-    setDocRecargaError('');
-    let sugerencia = {
-      tipo: 'BOLETA', rut: '', razonSocial: '', email: '', giro: '', direccion: '',
-      detalle: '', neto: 0, iva: 0, total: row.montoPagado,
-      solicitado: null as string | null,
-    };
-    try {
-      const datos = await administrationApi.getDocumentoRecargaSugerencia(row.id);
-      sugerencia = {
-        tipo: datos.tipo ?? 'BOLETA',
-        rut: datos.rut ?? '',
-        razonSocial: datos.razonSocial ?? '',
-        email: datos.email ?? '',
-        giro: datos.giro ?? '',
-        direccion: datos.direccion ?? '',
-        detalle: datos.detalle ?? '',
-        neto: datos.neto ?? 0,
-        iva: datos.iva ?? 0,
-        total: datos.total ?? row.montoPagado,
-        solicitado: datos.solicitadoPorElComprador ?? null,
-      };
-    } catch {
-      // Sin sugerencia igual se puede emitir: el administrador escribe los datos a mano.
-    }
-    setDocRecargaDraft({
-      compraId: row.id,
-      codigo: row.codigo,
-      comprador: row.comprador ?? sugerencia.email ?? 'Sin registrar',
-      tipo: row.documentoTipo ?? sugerencia.tipo,
-      folio: row.documentoFolio ?? '',
-      fechaEmision: row.documentoFechaEmision ?? todayChile(),
-      rut: sugerencia.rut,
-      razonSocial: sugerencia.razonSocial,
-      archivo: null,
-      yaCargado: row.documentoDescargable,
-      email: sugerencia.email,
-      giro: sugerencia.giro,
-      direccion: sugerencia.direccion,
-      detalle: sugerencia.detalle,
-      neto: sugerencia.neto,
-      iva: sugerencia.iva,
-      total: sugerencia.total,
-      solicitado: sugerencia.solicitado,
-    });
-  }
 
   async function guardarDocumentoRecarga() {
     if (!docRecargaDraft || docRecargaBusy) return;
@@ -2324,7 +2222,7 @@ function AdminFinancePageContent() {
     weekday: new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Santiago' })).getDay(),
     pendingSettlements: pendingSettlements.length,
     pendingSettlementsAmount,
-    rechargesWithoutDocument: advertisingSinDocumento,
+    rechargesWithoutDocument: boletasPendientes?.length ?? 0,
     expensesWithoutReceipt,
     cashAvailable: summaryCashAvailable,
     partnerWithdrawalsPending: withdrawals.filter((withdrawal) => withdrawal.estado === 'PENDIENTE').length,
@@ -2440,16 +2338,16 @@ function AdminFinancePageContent() {
               infoContent={<><strong>Qué hacer</strong><p>Ventas finalizadas cuyo pago al vendedor todavía no se ha solicitado. No requieren acción inmediata: pasan a "En liquidación" cuando la tienda pide su retiro. Sirve para saber cuánto dinero de terceros está en custodia.</p></>}
             />
             <KpiTile
-              label="Recargas sin documento"
-              value={advertising ? advertisingSinDocumento : null}
+              label="Boletas pendientes"
+              value={boletasPendientes ? boletasPendientes.length : null}
               tone="violet"
               urgent
               iconName="receipt"
-              to="/administracion/pedidos?tab=publicidad"
-              loading={advertisingLoading}
-              error={advertisingError ? advertisingErrorDetail : undefined}
-              onRetry={refetchAdvertising}
-              infoContent={<><strong>Qué hacer</strong><p>Compras de Monedas ya pagadas que aún no tienen boleta o factura. Emítela en el Portal MIPYME del SII con los datos que muestra la pantalla y súbela a la recarga; el comprador la recibe por correo.</p></>}
+              to="/administracion/pedidos?boletas=1"
+              loading={boletasLoading}
+              error={boletasError ? boletasErrorDetail : undefined}
+              onRetry={refetchBoletas}
+              infoContent={<><strong>Qué hacer</strong><p>Perfiles con planes o compras de la Tiendita ya pagados que aún no tienen boleta o factura. Emite un solo documento por todo lo del perfil en el Portal MIPYME y súbelo; le llega en un solo correo.</p></>}
             />
             <KpiTile
               label="Gastos sin comprobante"
@@ -2593,224 +2491,45 @@ function AdminFinancePageContent() {
 
       {activeView === 'pedidos' && (
         <>
-          {/* Pedidos de repuestos y compras de publicidad viven en tabs
-              separados para no confundir una cosa con la otra. */}
-          <div className="module-tabs" role="tablist" aria-label="Tipo de pedido">
-            {([
-              ['pedidos', 'Pedidos'],
-              ['publicidad', 'Monedas'],
-            ] as const).map(([tab, label]) => (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                aria-selected={ordersTab === tab}
-                className={ordersTab === tab ? 'active' : undefined}
-                onClick={() => setOrdersTab(tab)}
-              >
-                {label}
-              </button>
-            ))}
+          {/* Pedidos de repuestos, suscripciones a planes y compras de la Tiendita viven en tabs separados. A la
+              derecha, el acceso a todo lo que falta facturar, junto por perfil. */}
+          <div className="pedidos-tabs-row">
+            <div className="module-tabs" role="tablist" aria-label="Tipo de pedido">
+              {([
+                ['pedidos', 'Pedidos'],
+                ['suscripciones', 'Suscripciones'],
+                ['extras', 'Extras'],
+              ] as const).map(([tab, label]) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={ordersTab === tab}
+                  className={ordersTab === tab ? 'active' : undefined}
+                  onClick={() => setOrdersTab(tab)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className={`bp-acceso${boletasPendientes && boletasPendientes.length === 0 ? ' al-dia' : ''}`}
+              onClick={() => setBoletasOpen(true)}
+              title="Perfiles con compras de planes o de la Tiendita sin boleta ni factura"
+            >
+              <UiIcon name="receipt" />Boletas pendientes
+              {boletasPendientes ? <span className="bp-cuenta">{boletasPendientes.length}</span> : null}
+            </button>
           </div>
         </>
       )}
 
-      {activeView === 'pedidos' && ordersTab === 'publicidad' && (
-        <>
-          {advertisingError && (
-            <div className="notice notice-error" role="alert">
-              <p>
-                <UiIcon name="alert" /> No se pudieron cargar las compras de Monedas
-                {isAxiosError(advertisingErrorDetail) && advertisingErrorDetail.response?.status
-                  ? ` (HTTP ${advertisingErrorDetail.response.status})`
-                  : ''}. Lo que ves abajo puede estar incompleto.
-              </p>
-              <button type="button" className="ghost-button" onClick={() => void refetchAdvertising()}>Reintentar</button>
-            </div>
-          )}
-          <div className="metric-grid compact publicidad-metric-grid">
-            <MetricCard
-              label="Compras de fichas"
-              value={advertisingMetrics.cantidad}
-              tone="amber"
-              description={`${advertisingMetrics.fichas.toLocaleString('es-CL')} fichas vendidas`}
-              iconName="upload"
-            />
-            <MetricCard
-              label="Monto acumulado"
-              value={formatMoney(advertisingMetrics.monto)}
-              tone="blue"
-              description="Total pagado por los avisadores"
-              iconName="wallet"
-            />
-            <MetricCard
-              label="Ganancia"
-              value={formatMoney(advertisingMetrics.ganancia)}
-              tone="green"
-              description="Monto pagado sin IVA, menos la comisión de Flow sin IVA (la asume RepuesTop)"
-              iconName="percent"
-            />
-            <MetricCard
-              label="Comisión pasarela"
-              value={formatMoney(advertisingMetrics.comision)}
-              tone="red"
-              description="Acumulado retenido por la pasarela de pago"
-              iconName="receipt"
-            />
-          </div>
+      {activeView === 'pedidos' && ordersTab === 'suscripciones' && <SuscripcionesTab onBoletas={() => setBoletasOpen(true)} />}
 
-          <div className="notice"><UiIcon name="note" />Las compras de fichas financian la publicación de avisos en el Mural; no generan liquidación a vendedores.</div>
+      {activeView === 'pedidos' && ordersTab === 'extras' && <ExtrasTab onBoletas={() => setBoletasOpen(true)} />}
 
-          <section className="table-shell">
-            <div className="table-toolbar">
-              <input
-                className="input"
-                type="search"
-                placeholder="Buscar por código, comprador, correo o método de pago..."
-                value={advertisingQuery}
-                onChange={(event) => setAdvertisingQuery(event.target.value)}
-              />
-              {/* El pendiente primero: es lo unico accionable de esta tabla. */}
-              <div className="module-tabs" style={{ marginLeft: 'auto' }}>
-                {([['sin', `Sin documento (${advertisingSinDocumento})`], ['con', 'Con documento'], ['todas', 'Todas']] as const)
-                  .map(([valor, label]) => (
-                    <button
-                      key={valor}
-                      type="button"
-                      className={advertisingDocFilter === valor ? 'active' : ''}
-                      onClick={() => setAdvertisingDocFilter(valor)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-              </div>
-            </div>
-            {isMobile ? (
-<RecordList ariaLabel="Compras de Monedas" empty={<EmptyState icon="megaphone" title={advertisingDocFilter === 'sin' && !advertisingQuery ? 'Sin recargas pendientes' : 'Sin compras de Monedas'} description={advertisingEmptyText} />}>
-  {filteredAdvertisingOrders.map((row) => (
-    <RecordCard
-      key={row.id}
-      title={row.codigo}
-      subtitle={`${row.comprador ?? 'Sin registrar'} · ${formatDateTimeLocal(row.fecha)}`}
-      badge={(
-        <>
-          <span className={`status-pill ${slug(row.estado)}`}>{row.estado}</span>
-          {row.documentoCargado
-            ? <span className="status-pill tone-green">{row.documentoTipo === 'FACTURA' ? 'Factura' : 'Boleta'}{row.documentoFolio ? ` · ${row.documentoFolio}` : ''}</span>
-            : <span className="status-pill tone-red">Sin documento</span>}
-        </>
-      )}
-      tone={row.documentoCargado ? 'default' : 'warning'}
-      meta={[
-        { label: 'Fichas', value: row.cantidadFichas.toLocaleString('es-CL') },
-        { label: 'Monto pagado', value: formatMoney(row.montoPagado) },
-        { label: 'Comisión pasarela', value: formatMoney(row.comisionPasarela) },
-        { label: 'Ganancia', value: <GananciaRecargaValue ad={row} value={row.montoNeto} /> },
-        { label: 'Método de pago', value: row.metodoPago ?? '—' },
-        { label: 'Correo', value: row.correo ?? '—' },
-      ]}
-      onPress={() => setSelectedAdvertisingOrder(row)}
-      actions={(
-        <>
-          <button type="button" className="mb-action" onClick={() => setSelectedAdvertisingOrder(row)}><UiIcon name="eye" />Resumen</button>
-          {row.documentoDescargable && (
-            <button type="button" className="mb-action" onClick={() => verDocumentoRecarga(row.id)}><UiIcon name="fileCheck" />Ver {row.documentoTipo === 'FACTURA' ? 'factura' : 'boleta'}</button>
-          )}
-          <button type="button" className={`mb-action ${row.documentoCargado ? 'mb-action--success' : 'mb-action--primary'}`} onClick={() => abrirDocumentoRecarga(row)}>
-            <UiIcon name={row.documentoCargado ? 'fileCheck' : 'receipt'} />{row.documentoCargado ? 'Reemplazar' : 'Emitir documento'}
-          </button>
-        </>
-      )}
-    />
-  ))}
-</RecordList>
-) : (
-<table className="wide-table">
-              <thead>
-                <tr>
-                  <th>Código</th><th>Fecha</th><th>Quién pagó</th><th>Correo</th><th>Fichas</th>
-                  <th>Monto pagado</th><th>Comisión pasarela</th><th>Ganancia</th><th>Método de pago</th><th>Estado</th><th>Documento</th><th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredAdvertisingOrders.length ? filteredAdvertisingOrders.map((row) => (
-                  <tr key={row.id}>
-                    <td>{row.codigo}</td>
-                    <td>{formatDateTimeLocal(row.fecha)}</td>
-                    <td>{row.comprador ?? 'Sin registrar'}</td>
-                    <td>{row.correo ?? '—'}</td>
-                    <td>{row.cantidadFichas.toLocaleString('es-CL')}</td>
-                    <td>{formatMoney(row.montoPagado)}</td>
-                    <td>{formatMoney(row.comisionPasarela)}</td>
-                    <td className="value-cell"><GananciaRecargaValue ad={row} value={row.montoNeto} /></td>
-                    <td>{row.metodoPago ?? '—'}</td>
-                    <td><span className={`status-pill ${slug(row.estado)}`}>{row.estado}</span></td>
-                    <td>
-                      {row.documentoCargado ? (
-                        <span className="status-pill tone-green">
-                          {row.documentoTipo === 'FACTURA' ? 'Factura' : 'Boleta'}
-                          {row.documentoFolio ? ` · ${row.documentoFolio}` : ''}
-                        </span>
-                      ) : (
-                        <span className="status-pill tone-red">Pendiente</span>
-                      )}
-                    </td>
-                    <td>
-                      <div className="action-cell">
-                        <button
-                          className="action-button neutral"
-                          type="button"
-                          onClick={() => setSelectedAdvertisingOrder(row)}
-                          title="Ver resumen de la compra"
-                        >
-                          <UiIcon name="eye" />
-                        </button>
-                        {/* Ver el PDF emitido, sin pasar por el formulario de emision. Se
-                            decide con `documentoDescargable` y no con `documentoCargado`:
-                            una boleta sin RUT no cuenta como "completa" pero su PDF existe
-                            igual, y esconderlo dejaria un documento emitido sin forma de
-                            mirarlo desde el panel. */}
-                        {row.documentoDescargable && (
-                          <button
-                            className="action-button neutral"
-                            type="button"
-                            onClick={() => verDocumentoRecarga(row.id)}
-                            title={`Ver la ${row.documentoTipo === 'FACTURA' ? 'factura' : 'boleta'} emitida`}
-                          >
-                            <UiIcon name="fileCheck" />
-                          </button>
-                        )}
-                        <button
-                          className={`action-button ${row.documentoCargado ? 'success' : 'issue'}`}
-                          type="button"
-                          onClick={() => abrirDocumentoRecarga(row)}
-                          title={row.documentoCargado
-                            ? 'Reemplazar el documento emitido'
-                            : 'Emitir boleta o factura de esta recarga'}
-                        >
-                          <UiIcon name={row.documentoCargado ? 'fileCheck' : 'receipt'} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                )) : (
-                  <tr>
-                    <td colSpan={12}>
-                      <div className="empty-state">
-                        {advertisingEmptyText}
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-)}
-            <div className="table-footer compact-footer">
-              <span>{filteredAdvertisingOrders.length} registros mostrados</span>
-            </div>
-          </section>
-        </>
-      )}
+      {boletasOpen && <BoletasPendientesModal onClose={() => setBoletasOpen(false)} />}
 
       {activeView === 'pedidos' && ordersTab === 'pedidos' && (
         <>

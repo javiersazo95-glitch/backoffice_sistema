@@ -22856,3 +22856,60 @@ button.desglose-hero:hover { filter: brightness(0.98); box-shadow: 0 2px 8px rgb
 .acceso-asistido-fila small { color: #64748b; }
 .acceso-asistido-eventos { margin: 6px 0 0; padding-left: 18px; font-size: 0.85rem; display: grid; gap: 4px; }
 .acceso-asistido-eventos time { color: #64748b; margin-right: 4px; }
+
+/* ── Pedidos: acceso rápido «Boletas pendientes» ─────────────────────────────── */
+.pedidos-tabs-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pedidos-tabs-row .module-tabs { margin: 0; }
+.bp-acceso {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px;
+  border: 1px solid #f5c2c0; border-radius: 12px; background: #fff5f4; color: #ae2e24; font: inherit; font-weight: 750; cursor: pointer;
+}
+.bp-acceso:hover { background: #ffebe6; }
+.bp-acceso.al-dia { border-color: #bfe8d3; background: #f1fbf6; color: #216e4e; }
+.bp-acceso .bp-cuenta { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: #ae2e24; color: #fff; display: inline-grid; place-items: center; font-size: 12px; }
+.bp-acceso.al-dia .bp-cuenta { background: #216e4e; }
+
+.modal-panel.bp-panel { width: min(1180px, calc(100vw - 32px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+.bp-cuerpo { display: grid; grid-template-columns: 320px 1fr; gap: 18px; min-height: 0; overflow: hidden; flex: 1; }
+.bp-lista { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.bp-lista ul { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; overflow-y: auto; }
+.bp-lista li > button {
+  width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; text-align: left; padding: 12px; border-radius: 12px;
+  border: 1px solid #e2e8f0; background: #fff; font: inherit; color: inherit; cursor: pointer;
+}
+.bp-lista li > button:hover { border-color: #94a3b8; }
+.bp-lista li > button.activo { border-color: #0052cc; background: #f2f7ff; box-shadow: 0 0 0 2px #deebff; }
+.bp-nombre { font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-resumen, .bp-espera { grid-column: 1 / -1; font-size: 13px; color: #475569; }
+.bp-espera { color: #b45309; font-size: 12px; }
+.bp-detalle { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; padding-right: 4px; }
+.bp-detalle header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.bp-detalle h3 { margin: 0 0 2px; }
+.bp-total { font-size: 22px; font-weight: 800; color: #0f172a; white-space: nowrap; }
+.bp-items { min-width: 0 !important; }
+.bp-items td:first-child, .bp-items th:first-child { width: 36px; }
+.bp-items tr.bp-fuera td { opacity: .45; }
+.bp-form { display: grid; gap: 14px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc; }
+.bp-sii { display: grid; gap: 6px; }
+.bp-sii ol { margin: 0; padding-left: 20px; color: #334155; font-size: 13px; }
+.bp-montos { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+.bp-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.bp-campos label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: #475569; }
+.bp-campos .bp-ancho { grid-column: span 2; }
+.bp-receptor { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: 13px; }
+.bp-receptor dt { color: #64748b; }
+.bp-receptor dd { margin: 0; }
+.bp-alerta { grid-column: 1 / -1; color: #dc2626; font-size: 13px; }
+.bp-archivo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bp-archivo label { position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.bp-archivo input[type='file'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.bp-enviar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.bp-enviar .row-sub { display: inline-flex; align-items: center; gap: 6px; }
+.bp-vacio { display: grid; justify-items: center; gap: 6px; padding: 40px 16px; color: #216e4e; text-align: center; }
+.bp-vacio span { color: #475569; }
+@media (max-width: 860px) {
+  .bp-cuerpo { grid-template-columns: 1fr; overflow-y: auto; }
+  .bp-lista ul { max-height: 220px; }
+  .bp-campos { grid-template-columns: 1fr; }
+  .bp-campos .bp-ancho { grid-column: auto; }
+}
