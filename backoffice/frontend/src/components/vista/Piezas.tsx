@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import UiIcon from '@/components/shared/UiIcon';
 import { PALABRAS } from '@/utils/guiasBackoffice';
+import { haceCuanto, hoursSince, semaforo, vencimiento } from '@/utils/age';
+import type { TipoPlazo } from '@/utils/age';
 import type { Tono } from './Contadores';
 
 /** Estado en palabras. */
@@ -203,5 +205,34 @@ export function Hoja({ titulo, bajada, icono, pie, ancha, fijo, onCerrar, childr
       </section>
     </div>,
     document.body,
+  );
+}
+
+const TONO_SEMAFORO = { verde: 'verde', ambar: 'ambar', rojo: 'rojo' } as const;
+
+/** «hace 6 días» con el color del plazo: verde va bien, ámbar vigilar, rojo atender ya. */
+export function Antiguedad({ desde, tipo, etiqueta }: { desde?: string | null; tipo: TipoPlazo; etiqueta?: string }) {
+  const tono = TONO_SEMAFORO[semaforo(hoursSince(desde), tipo)];
+  return (
+    <span className={`bo-antiguedad is-${tono}`} title={tono === 'rojo' ? 'Pasó el plazo: conviene atenderlo hoy' : tono === 'ambar' ? 'Se acerca el plazo' : 'Dentro del plazo'}>
+      <i aria-hidden="true" />{etiqueta ? `${etiqueta} ` : ''}{haceCuanto(desde)}
+    </span>
+  );
+}
+
+/** «vence mañana» / «venció hace 2 días» con su color. */
+export function Plazo({ hasta }: { hasta?: string | null }) {
+  const v = vencimiento(hasta);
+  return <span className={`bo-antiguedad is-${v.tono}`}><i aria-hidden="true" />{v.texto}</span>;
+}
+
+/** Una línea de «Para decidir»: dato, valor y un punto de color que dice si es bueno, a vigilar o malo. */
+export function DatoDecision({ etiqueta, valor, tono = 'gris', nota }: { etiqueta: string; valor: ReactNode; tono?: Tono; nota?: string }) {
+  return (
+    <div className={`bo-dato is-${tono}`}>
+      <span>{etiqueta}</span>
+      <strong><i aria-hidden="true" />{valor}</strong>
+      {nota && <small>{nota}</small>}
+    </div>
   );
 }

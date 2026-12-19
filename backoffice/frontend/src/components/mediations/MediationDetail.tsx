@@ -44,6 +44,7 @@ import { downloadDocument, previewDocument, resolveNavigableDocumentUrl } from '
 import { resolveProfileImageUrl } from '@/api/client';
 import mediatorProfileImage from '@/assets/mediator-profile.jpg';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { FichaDecision, Aviso } from '@/components/vista';
 import StickyActionBar from '@/components/mobile/StickyActionBar';
 
 type MediationModalItem = MediationResponse & Partial<MediationDetailResponse>;
@@ -1339,6 +1340,28 @@ export default function MediationDetail({
               </div>
             </div>
           </section>
+
+          <FichaDecision sellerId={item.sellerId} />
+          {item.receivedAt && item.daysSinceReceived != null && (() => {
+            const dias = item.daysSinceReceived;
+            const quedan = 30 - dias;
+            const vigente = Boolean(item.platformRefundAvailable);
+            const titulo = !vigente
+              ? 'Pasó el plazo y la tienda ya cobró: RepuesTop no reembolsa'
+              : quedan >= 0
+                ? `RepuesTop puede reembolsar al comprador: ${quedan === 0 ? 'hoy es el último día' : `quedan ${quedan} ${quedan === 1 ? 'día' : 'días'}`}`
+                : 'RepuesTop aún puede reembolsar: la venta no se ha pagado a la tienda';
+            const detalle = !vigente
+              ? 'Resuelve con devolución de lo pagado por la tienda, reposición o reparación.'
+              : quedan >= 0
+                ? 'RepuesTop reembolsa hasta 30 días después de la recepción; después, la devolución corresponde a la tienda.'
+                : 'Pasaron más de 30 días, pero el dinero de esta venta sigue retenido, así que el reembolso sale de ahí.';
+            return (
+              <Aviso tono={!vigente ? 'ambar' : quedan >= 0 && quedan <= 5 ? 'ambar' : 'azul'} icono="clock" titulo={titulo}>
+                {`El comprador recibió el repuesto hace ${dias} ${dias === 1 ? 'día' : 'días'}. ${detalle}`}
+              </Aviso>
+            );
+          })()}
 
           <section className="mediation-management-grid">
             <section className="mediation-init-reason-card">

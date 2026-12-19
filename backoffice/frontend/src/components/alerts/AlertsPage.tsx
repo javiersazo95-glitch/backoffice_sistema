@@ -19,6 +19,7 @@ import UiIcon from '@/components/shared/UiIcon';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RecordCard, RecordList, EmptyState, DetailHost } from '@/components/mobile';
 import { CabezaVista } from '@/components/vista';
+import { Antiguedad } from '@/components/vista';
 
 const SEVERITY_TONE: Record<string, 'danger' | 'warning' | 'default'> = {
   CRITICA: 'danger',
@@ -243,7 +244,7 @@ export default function AlertsPage() {
                         <td>{alert.signalType}</td>
                         <td>{alert.evidence}</td>
                         <td>{alert.action}</td>
-                        <td>{formatDateTime(alert.createdAt)}</td>
+                        <td>{formatDateTime(alert.createdAt)}{!alert.reviewed && <><br /><Antiguedad desde={alert.createdAt} tipo="alerta" /></>}</td>
                         <td>
                           <div className="seller-actions">
                             {!alert.reviewed && (

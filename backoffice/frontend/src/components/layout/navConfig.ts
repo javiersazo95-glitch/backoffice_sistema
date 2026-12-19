@@ -77,6 +77,7 @@ export const navSections: NavSection[] = [
       { group: 'Caja', path: '/administracion/gastos', label: 'Caja y gastos', badge: 0, icon: 'wallet' },
       // 9-oct: solo notas de credito; la situacion tributaria esta en Confianza. Se mantiene la ruta
       // porque la alerta de las 08:05 enlaza aqui.
+      { group: 'Tributario', path: '/administracion/boletas-venta', label: 'Boletas de venta', shortLabel: 'Boletas', badge: 0, icon: 'document' },
       { group: 'Tributario', path: '/administracion/cumplimiento', label: 'Notas de crédito', badge: 0, icon: 'receipt' },
     ],
   },
@@ -88,6 +89,8 @@ export const navSections: NavSection[] = [
       { group: 'Revisar', path: '/confianza/validations', label: 'Validaciones', badge: 0, icon: 'fileCheck' },
       // 9-oct: situacion tributaria de las tiendas (reverificacion de enero y julio).
       { group: 'Revisar', path: '/confianza/cumplimiento-tributario', label: 'Situación tributaria', shortLabel: 'Tributario', badge: 0, icon: 'shieldCheck' },
+      // Boletas de venta que las tiendas deben emitir (plazo de 2 días).
+      { group: 'Revisar', path: '/confianza/comprobantes', label: 'Comprobantes de venta', shortLabel: 'Comprobantes', badge: 0, icon: 'receipt' },
       // 25-nov: fichas completadas por el codigo del fabricante (verificar, corregir, equivalencias).
       { group: 'Revisar', path: '/confianza/fichas', label: 'Fichas por código', shortLabel: 'Fichas', badge: 0, icon: 'clipboard' },
       { group: 'Resolver', path: '/confianza/mediations', label: 'Mediaciones', badge: 0, icon: 'scale' },

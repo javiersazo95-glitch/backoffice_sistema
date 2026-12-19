@@ -1,0 +1,22 @@
+/* Selector de áreas: tarjetas blancas con el acento de cada equipo, sin adornos que no hacen nada. */
+.area-selector-card { --a: var(--bo-accion); --a-fondo: #e8f0ff; position: relative; overflow: hidden; border: 1.5px solid var(--bo-borde); border-top: 5px solid var(--a); border-radius: 20px; background: #fff !important; box-shadow: var(--bo-sombra); transition: transform .2s var(--bo-suave), box-shadow .2s, border-color .2s; }
+.area-selector-card.emerald { --a: #0e7c86; --a-fondo: #e2f5f6; }
+.area-selector-card.sky { --a: #0b5ee8; --a-fondo: #e8f0ff; }
+.area-selector-card.violet { --a: #4a4fd6; --a-fondo: #ecedff; }
+.area-selector-card.enabled:hover { transform: translateY(-4px); border-color: var(--a); box-shadow: var(--bo-sombra-alta); }
+.area-selector-card.disabled { opacity: .7; border-top-color: #cbd5e1; }
+.area-selector-card h3 { color: #0b1736; font-weight: 800; }
+.area-selector-card p { color: var(--bo-gris); }
+.area-selector-card .area-selector-icon { background: var(--a-fondo); border-color: var(--a); color: var(--a); }
+.area-selector-card .area-selector-icon-underline { background: var(--a); }
+.area-selector-card .primary-button.area-selector-action { border-color: var(--a); background: var(--a); }
+.area-selector-card .primary-button.area-selector-action:hover { filter: brightness(.9); }
+.area-selector-card-grip { display: none; }
+
+/* Gestión de permisos y Mantenedor: tarjetas neutras y legibles */
+.area-selector-banner { border: 1.5px solid var(--bo-borde); border-left: 5px solid #b86a00; border-radius: 16px; background: #fff !important; box-shadow: var(--bo-sombra); }
+.area-selector-banner h3, .area-selector-banner strong { color: #0b1736; }
+.area-selector-banner p, .area-selector-banner-copy span { color: var(--bo-gris); }
+.area-selector-banner .area-selector-banner-icon { background: #fff2db; color: #b86a00; border-color: #f4d58a; }
+.area-selector-banner-action { border: 1.5px solid var(--bo-borde) !important; background: #fff !important; color: var(--bo-accion) !important; }
+.area-selector-banner-action:hover { border-color: #9dbff5 !important; background: #f3f8ff !important; }

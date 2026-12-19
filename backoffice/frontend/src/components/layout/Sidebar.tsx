@@ -12,6 +12,7 @@ import { useContadoresNav } from '@/hooks/useContadoresNav';
 import { getMantenedorNavItem, getVisibleSections, isNavItemActive } from './navConfig';
 import type { NavItem } from './navConfig';
 import BuscadorRapido from './BuscadorRapido';
+import { Hoja } from '@/components/vista';
 
 interface SidebarProps {
   user: UserSummaryResponse | null;
@@ -40,6 +41,7 @@ export default function Sidebar({ user, mobileOpen, onMobileClose }: SidebarProp
   const area = areaDe(location.pathname);
   const [chica, setChica] = useState(() => { try { return localStorage.getItem(CLAVE_CHICA) === '1'; } catch { return false; } });
   const [buscando, setBuscando] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
 
   // Los reels pagados sin tomar alumbran «Vendedores y talleres» hasta que el equipo los atiende.
   const { nuevas: reelsNuevos } = useAlertaReels();
@@ -144,7 +146,7 @@ export default function Sidebar({ user, mobileOpen, onMobileClose }: SidebarProp
         <div className="bo-lateral-usuario">
           <span className="bo-lateral-avatar" aria-hidden="true">{iniciales}</span>
           <span className="bo-etiqueta"><strong>{user?.fullName ?? 'Mi cuenta'}</strong><small>{user?.username}</small></span>
-          <button type="button" onClick={() => void logout()} title="Cerrar sesión" aria-label="Cerrar sesión"><UiIcon name="logout" /></button>
+          <button type="button" onClick={() => setSaliendo(true)} title="Cerrar sesión" aria-label="Cerrar sesión"><UiIcon name="logout" /></button>
         </div>
         <button type="button" className="bo-lateral-plegar" onClick={() => setChica((v) => !v)} aria-label={chica ? 'Ampliar el menú' : 'Reducir el menú'} title={chica ? 'Ampliar el menú' : 'Reducir el menú'}>
           <UiIcon name="arrowLeft" style={{ transform: chica ? 'rotate(180deg)' : undefined }} /><span className="bo-etiqueta">Reducir menú</span>
@@ -152,6 +154,21 @@ export default function Sidebar({ user, mobileOpen, onMobileClose }: SidebarProp
       </div>
 
       {buscando && <BuscadorRapido user={user} onCerrar={() => setBuscando(false)} />}
+      {saliendo && (
+        <Hoja
+          titulo="¿Cerrar sesión?"
+          bajada="Tendrás que volver a ingresar con tu correo y contraseña."
+          onCerrar={() => setSaliendo(false)}
+          pie={(
+            <>
+              <button type="button" className="bo-boton is-suave" onClick={() => setSaliendo(false)}>Cancelar</button>
+              <button type="button" className="bo-boton is-peligro" onClick={() => void logout()}>Cerrar sesión</button>
+            </>
+          )}
+        >
+          <p style={{ margin: 0 }}>Se cerrará tu sesión en este equipo.</p>
+        </Hoja>
+      )}
     </aside>
   );
 }

@@ -22,7 +22,7 @@ import ComunidadConcursosPanel from './ComunidadConcursosPanel';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RecordCard, RecordList, EmptyState, FilterSheet, FilterTrigger } from '@/components/mobile';
 import { countActiveFilters } from '@/utils/filters';
-import { CabezaVista } from '@/components/vista';
+import { CabezaVista, Pestanas } from '@/components/vista';
 
 const OBJECT_TYPE_META: Record<ReportObjectType, { label: string; tone: string }> = {
   ANUNCIO: { label: 'Anuncio', tone: 'blue' },
@@ -261,17 +261,7 @@ export default function ReportsPage() {
       <CabezaVista vista="conf-comunidad" titulo="Gestión Comunidad" bajada="Gestión de reportes enviados desde la aplicación sobre anuncios, productos, tiendas, chats de cotización, opiniones de compradores, fallas automotrices y la comunidad" icono="handshake" accion={<>
           <AreaHomeShortcut />
         </>} />
-      <div role="tablist" aria-label="Vista" style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-        <button type="button" role="tab" aria-selected={vista === 'reportes'} className={vista === 'reportes' ? 'primary-button' : 'secondary-button'} onClick={() => setVista('reportes')}>
-          Reportes
-        </button>
-        <button type="button" role="tab" aria-selected={vista === 'comunidad'} className={vista === 'comunidad' ? 'primary-button' : 'secondary-button'} onClick={() => setVista('comunidad')}>
-          Publicaciones de la comunidad
-        </button>
-        <button type="button" role="tab" aria-selected={vista === 'concursos'} className={vista === 'concursos' ? 'primary-button' : 'secondary-button'} onClick={() => setVista('concursos')}>
-          Concursos
-        </button>
-      </div>
+      <Pestanas etiqueta="Vista" activa={vista} onElegir={setVista} pestanas={[{ id: 'reportes', texto: 'Reportes' }, { id: 'comunidad', texto: 'Publicaciones de la comunidad' }, { id: 'concursos', texto: 'Concursos' }]} />
       {vista === 'comunidad' ? <ComunidadPublicacionesPanel /> : vista === 'concursos' ? <ComunidadConcursosPanel /> : (
       <>
       {isError && <QueryErrorNotice error={error} what="los reportes" onRetry={refetch} />}

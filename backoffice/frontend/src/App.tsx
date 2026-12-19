@@ -9,6 +9,7 @@ import LoginPage from '@/pages/LoginPage';
 import AdminFinancePage from '@/modules/administration/AdminFinancePage';
 import PagoProveedoresPage from '@/modules/administration/PagoProveedoresPage';
 import CumplimientoSiiPage from '@/modules/administration/CumplimientoSiiPage';
+import BoletasVentaPage from '@/modules/administration/BoletasVentaPage';
 import PagoCaptadoresPage from '@/modules/administration/PagoCaptadoresPage';
 import SupportPage from '@/modules/support/SupportPage';
 import DashboardPage from '@/components/dashboard/DashboardPage';
@@ -27,6 +28,7 @@ import ReportsPage from '@/components/reports/ReportsPage';
 import FeedbackPage from '@/components/feedback/FeedbackPage';
 import CumplimientoTributarioPage from '@/components/cumplimiento/CumplimientoTributarioPage';
 import FichasCodigoPage from '@/components/fichasCodigo/FichasCodigoPage';
+import ComprobantesPage from '@/components/comprobantes/ComprobantesPage';
 import PermissionsConfigPage from '@/pages/PermissionsConfigPage';
 import CapturerRegisterPage from '@/pages/CapturerRegisterPage';
 import CapturerPortalPage from '@/pages/CapturerPortalPage';
@@ -169,6 +171,7 @@ export default function App() {
         <Route path="pago-proveedores" element={<PagoProveedoresPage />} />
         <Route path="pago-captadores" element={<PagoCaptadoresPage />} />
         <Route path="cumplimiento" element={<CumplimientoSiiPage />} />
+        <Route path="boletas-venta" element={<BoletasVentaPage />} />
       </Route>
       <Route path="/soporte/*" element={<RequireArea area="SOPORTE"><AppShell noSidebar><SupportPage /></AppShell></RequireArea>} />
       <Route path="/confianza/ficha-tienda/:id" element={
@@ -197,6 +200,7 @@ export default function App() {
               <Route path="feedback" element={<FeedbackPage />} />
               <Route path="cumplimiento-tributario" element={<CumplimientoTributarioPage />} />
               <Route path="fichas" element={<FichasCodigoPage />} />
+              <Route path="comprobantes" element={<ComprobantesPage />} />
             </Routes>
           </AppShell>
         </RequireArea>

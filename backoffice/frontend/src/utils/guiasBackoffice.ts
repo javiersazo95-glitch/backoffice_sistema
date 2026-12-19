@@ -41,6 +41,8 @@ export const GUIAS: Record<string, Guia> = {
   'conf-comunidad': G('Gestión de comunidad', 'Reportes, opiniones y concursos.', 'Para moderar lo que publica la comunidad.', ['Elige la pestaña.', 'Revisa el contenido.', 'Aprueba o retira.']),
   'conf-feedback': G('Feedback', 'Opiniones de quienes usan la plataforma.', 'Para leer y aprobar los comentarios.', ['Lee el comentario.', 'Aprueba o quita.']),
   'conf-alertas': G('Alertas', 'Avisos automáticos de riesgo.', 'Para revisar lo que el sistema detectó.', ['Empieza por las críticas.', 'Revisa el detalle.', 'Márcala como revisada.']),
+  'conf-comprobantes': G('Comprobantes de venta', 'Boletas que las tiendas deben emitir por sus ventas.', 'Cada venta pagada necesita su boleta o factura. La tienda tiene 2 días para subirla; si ya la subió, el caso se cierra solo.', ['Empieza por las que ya vencieron (en rojo).', 'Abre la tienda y revisa si tiene la boleta o si hay que avisarle.', 'Si ya está resuelto por otro medio, márcalo como resuelto.'], ['boleta']),
+  'admin-boletas': G('Boletas de venta', 'Qué ventas tienen su boleta y cuáles no.', 'Para responder rápido a un requerimiento del SII o a un reclamo del SERNAC: quién vendió, a quién, cuándo y si el documento existe.', ['Filtra por «sin boleta» para ver lo que falta.', 'Busca la tienda o el período que te piden.', 'Descarga la boleta para enviarla.'], ['boleta']),
   'conf-bitacora': G('Bitácora', 'Quién hizo qué y cuándo.', 'Para auditar las acciones del equipo.', ['Filtra por persona o fecha.', 'Abre el registro.']),
 };
 

@@ -5,6 +5,7 @@ import { hasBackofficePermission } from '@/hooks/usePermissions';
 import { getBoletasPendientes } from '@/api/pedidosCuenta';
 import * as mediationsApi from '@/api/mediations';
 import { Role } from '@/types/auth';
+import { useResumenCargaInventario } from '@/modules/support/cargaInventario/SoporteCargaInventarioView';
 import { useLocation } from 'react-router-dom';
 import { getAreaFromPath } from '@/components/layout/navConfig';
 
@@ -31,10 +32,15 @@ export function useContadoresNav(): Record<string, number> {
     retry: false,
   });
 
+  const soporte = area === 'soporte' && (esSuper || hasBackofficePermission(user, 'SOPORTE'));
+  const carga = useResumenCargaInventario(soporte);
+
   const out: Record<string, number> = {};
+  if (soporte && carga.data) out['/soporte/carga-inventario'] = carga.data.abiertos ?? 0;
   if (confianza && resumen.data) {
     out['/confianza/validations'] = resumen.data.validationsPending ?? 0;
     out['/confianza/alertas'] = resumen.data.sellerRisks ?? 0;
+    out['/confianza/comprobantes'] = resumen.data.receiptFollowups ?? 0;
   }
   if (confianza && mediaciones.data !== undefined) out['/confianza/mediations'] = mediaciones.data;
   if (admin && boletas.data) out['/administracion/pedidos'] = boletas.data.length;

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import UiIcon from '@/components/shared/UiIcon';
 import { CifraViva } from '@/components/vista/Vivo';
+import { Variacion } from '@/components/vista/Contadores';
 
 export type KpiTone = 'blue' | 'amber' | 'violet' | 'red' | 'green' | 'muted';
 
@@ -22,6 +23,10 @@ export interface KpiTileProps {
   urgent?: boolean;
   /** "Que hacer" con este numero: se muestra en el tooltip del icono i. */
   infoContent?: ReactNode;
+  /** Cambio contra el período anterior (%), si se conoce. */
+  variacion?: number | null;
+  /** Si subir es bueno (ventas) o malo (atrasos). */
+  subirEsBueno?: boolean;
 }
 
 /**
@@ -33,7 +38,7 @@ export interface KpiTileProps {
  */
 const TONO: Record<KpiTone, string> = { blue: 'azul', amber: 'ambar', violet: 'morado', red: 'rojo', green: 'verde', muted: 'gris' };
 
-export default function KpiTile({ label, value, tone, secondary, to, iconName = 'dashboard', loading, error, onRetry, urgent, infoContent }: KpiTileProps) {
+export default function KpiTile({ label, value, tone, secondary, to, iconName = 'dashboard', loading, error, onRetry, urgent, infoContent, variacion, subirEsBueno = true }: KpiTileProps) {
   const navigate = useNavigate();
   const isUrgent = Boolean(urgent) && typeof value === 'number' && value > 0;
   const className = `bo-contador is-${TONO[tone]}${isUrgent ? ' es-urgente' : ''}${typeof value === 'string' && value.length > 10 ? ' es-largo' : ''}`;
@@ -61,6 +66,7 @@ export default function KpiTile({ label, value, tone, secondary, to, iconName = 
         )}
       </span>
       {secondary && !loading && !error && <small>{secondary}</small>}
+      {variacion != null && !loading && !error && <Variacion valor={variacion} subirEsBueno={subirEsBueno} />}
     </>
   );
 

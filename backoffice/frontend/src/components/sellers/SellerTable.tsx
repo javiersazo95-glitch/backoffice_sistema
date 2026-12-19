@@ -93,7 +93,14 @@ export default function SellerTable({
                               seller.storeName.substring(0, 2).toUpperCase()
                             )}
                           </span>
+                          <span className="bo-tienda-texto">
                           <strong><FounderSellerName name={seller.storeName} founder={seller.founder} /></strong>
+                          <span className="bo-insignias">
+                            {seller.pendingReceipts > 0 && <span className="status-pill tone-red" title="Ventas pagadas que aún no tienen su boleta o factura">{seller.pendingReceipts} {seller.pendingReceipts === 1 ? 'boleta sin emitir' : 'boletas sin emitir'}</span>}
+                            {seller.openTickets > 0 && <span className="status-pill tone-amber" title="Tickets de soporte de esta tienda que siguen abiertos">{seller.openTickets} {seller.openTickets === 1 ? 'ticket abierto' : 'tickets abiertos'}</span>}
+                            {cancellation?.superaUmbral && <span className="status-pill tone-red" title="Cancela más ventas de lo permitido">Cancela demasiado</span>}
+                          </span>
+                          </span>
                         </span>
                       </td>
                       <td>{seller.rut}</td>

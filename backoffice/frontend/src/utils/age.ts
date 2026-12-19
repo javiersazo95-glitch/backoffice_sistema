@@ -46,3 +46,55 @@ export function slaHours(sla?: string | null): number | null {
 export function hoyChile(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
+
+/* ---- Lenguaje claro para personas que no son de informática ---- */
+
+/** Plazos de cada tipo de caso, en horas: desde `ambar` se vigila y desde `rojo` hay que actuar. */
+export const PLAZOS = {
+  mediacion: { ambar: 48, rojo: 120 },
+  validacion: { ambar: 72, rojo: 168 },
+  retiro: { ambar: 72, rojo: 144 },
+  boleta: { ambar: 24, rojo: 48 },
+  ticket: { ambar: 24, rojo: 48 },
+  alerta: { ambar: 24, rojo: 48 },
+} as const;
+export type TipoPlazo = keyof typeof PLAZOS;
+
+/** «hace unos minutos», «hace 3 horas», «ayer», «hace 6 días»: sin abreviaturas. */
+export function haceCuanto(iso?: string | null, now = Date.now()): string {
+  const hours = hoursSince(iso, now);
+  if (hours === null) return 'sin fecha';
+  if (hours < 1) return 'hace unos minutos';
+  if (hours < 24) return `hace ${Math.round(hours)} ${Math.round(hours) === 1 ? 'hora' : 'horas'}`;
+  const dias = Math.floor(hours / 24);
+  if (dias === 1) return 'ayer';
+  return `hace ${dias} días`;
+}
+
+/** verde mientras va bien, ámbar cuando hay que vigilarlo, rojo cuando ya pasó el plazo. */
+export function semaforo(hours: number | null, tipo: TipoPlazo): 'verde' | 'ambar' | 'rojo' {
+  if (hours === null) return 'verde';
+  const p = PLAZOS[tipo];
+  return hours >= p.rojo ? 'rojo' : hours >= p.ambar ? 'ambar' : 'verde';
+}
+
+/** Días que faltan hasta el próximo jueves (día de pago) en hora de Chile: 0 = hoy es jueves. */
+export function diasHastaJueves(now = new Date()): number {
+  const dia = new Date(now.toLocaleString('en-US', { timeZone: 'America/Santiago' })).getDay();
+  return (4 - dia + 7) % 7;
+}
+
+/** «hoy», «mañana» o «en 3 días» para un vencimiento. Si ya pasó: «venció hace 2 días». */
+export function vencimiento(iso?: string | null, now = Date.now()): { texto: string; tono: 'verde' | 'ambar' | 'rojo' } {
+  if (!iso) return { texto: 'sin fecha límite', tono: 'verde' };
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return { texto: 'sin fecha límite', tono: 'verde' };
+  const horas = (t - now) / 3_600_000;
+  if (horas < 0) {
+    const dias = Math.floor(-horas / 24);
+    return { texto: dias < 1 ? 'venció hoy' : `venció hace ${dias} ${dias === 1 ? 'día' : 'días'}`, tono: 'rojo' };
+  }
+  if (horas < 24) return { texto: 'vence hoy', tono: 'ambar' };
+  if (horas < 48) return { texto: 'vence mañana', tono: 'ambar' };
+  return { texto: `vence en ${Math.floor(horas / 24)} días`, tono: 'verde' };
+}

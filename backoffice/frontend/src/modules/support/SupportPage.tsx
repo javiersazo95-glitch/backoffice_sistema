@@ -4,11 +4,11 @@ import { KpiTile, ActionQueue, InsightList, MiniBars } from '@/components/dashbo
 import { summarizeTickets, PLATFORM_LABELS as DASH_PLATFORM_LABELS } from './support.metrics';
 import QueryErrorNotice from '@/components/shared/QueryErrorNotice';
 import { buildSupportInsights } from './support.insights';
-import { formatAge, hoursSince, ageTone } from '@/utils/age';
+import { formatAge, hoursSince, ageTone, slaHours, vencimiento } from '@/utils/age';
 import { fetchAllPages } from '@/utils/pagination';
 import { mensajeDeError } from '@/api/client';
 import CapturerAvatar from '@/components/capturers/CapturerAvatar';
-import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as supportApi from '@/api/support';
 import UiIcon from '@/components/shared/UiIcon';
@@ -26,7 +26,7 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { RecordCard, RecordList, EmptyState, FilterSheet, FilterTrigger, DetailHost } from '@/components/mobile';
 import { countActiveFilters } from '@/utils/filters';
 import SoporteCargaInventarioView, { useResumenCargaInventario } from './cargaInventario/SoporteCargaInventarioView';
-import { CabezaVista } from '@/components/vista';
+import { CabezaVista, Plazo } from '@/components/vista';
 
 const PLATFORM_LABELS: Record<TicketPlatform, string> = {
   ADMINISTRACION_CONTABLE: 'Administración Contable',
@@ -912,7 +912,6 @@ function ReportMetricCard({ icon, title, total, children, tooltipTitle, tooltipT
 }
 
 export default function SupportPage() {
-  const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
   const isSupportOperator = hasBackofficePermission(user, 'SOPORTE', 'OPERADOR');
@@ -1168,85 +1167,35 @@ export default function SupportPage() {
 
   return (
     <>
-      <CabezaVista vista="" titulo="Soporte Técnico" bajada="Mesa de ayuda MVP para incidencias operativas y consultas de uso" icono="message" accion={<>
+      <CabezaVista
+        vista=""
+        titulo={{ resumen: 'Qué atender hoy', tickets: 'Tickets', 'qa-reports': 'Reportes QA', 'carga-inventario': 'Soporte carga de inventario' }[activeTab] ?? 'Soporte Técnico'}
+        bajada={{ resumen: 'Cada número es un caso que espera a alguien de soporte. Toca uno para ir a la bandeja ya filtrada.', tickets: 'Incidencias operativas y consultas de uso, con su plazo de respuesta.', 'qa-reports': 'Defectos del sistema reportados por el equipo de QA.', 'carga-inventario': 'Conversaciones de tiendas que necesitan ayuda para cargar su inventario.' }[activeTab] ?? 'Mesa de ayuda'}
+        icono={activeTab === 'qa-reports' ? 'alert' : activeTab === 'carga-inventario' ? 'upload' : activeTab === 'tickets' ? 'message' : 'dashboard'}
+        accion={activeTab === 'resumen' || activeTab === 'tickets' ? (
           <button className="primary-button" type="button" onClick={() => setCreateModalOpen(true)}>
             <UiIcon name="plus" />
             Crear ticket
           </button>
-          <AreaHomeShortcut />
-        </>} />
-
-      <nav className="module-tabs" aria-label="Vistas de soporte">
-        <button
-          className={activeTab === 'resumen' ? 'active' : ''}
-          onClick={() => navigate('/soporte')}
-          type="button"
-        >
-          <UiIcon name="dashboard" />
-          Resumen
-        </button>
-        <button
-          className={activeTab === 'tickets' ? 'active' : ''}
-          onClick={() => navigate('/soporte/tickets')}
-          type="button"
-        >
-          <UiIcon name="message" />
-          Tickets
-        </button>
-        <button
-          className={activeTab === 'qa-reports' ? 'active' : ''}
-          onClick={() => navigate('/soporte/qa-reports')}
-          type="button"
-        >
-          <UiIcon name="alert" />
-          Reportes QA
-        </button>
-        <button
-          className={activeTab === 'carga-inventario' ? 'active' : ''}
-          onClick={() => navigate('/soporte/carga-inventario')}
-          type="button"
-          title={cargaResumen ? `${cargaResumen.abiertos} abiertas · ${cargaResumen.noLeidos} mensajes sin leer` : undefined}
-        >
-          <UiIcon name="upload" />
-          Soporte carga de inventario
-          {cargaResumen && cargaResumen.abiertos > 0 ? (
-            <span className="module-tab-count" aria-label={`${cargaResumen.abiertos} abiertas`}>{cargaResumen.abiertos}</span>
-          ) : null}
-          {cargaResumen && cargaResumen.noLeidos > 0 ? (
-            <span className="module-tab-count unread" aria-label={`${cargaResumen.noLeidos} mensajes sin leer`}>{cargaResumen.noLeidos} sin leer</span>
-          ) : null}
-        </button>
-      </nav>
+        ) : undefined}
+      />
 
       {activeTab === 'resumen' ? (
         /* VISTA: RESUMEN / DASHBOARD */
         <div style={{ marginTop: '24px' }}>
           {workspaceError && <QueryErrorNotice error={workspaceErrorDetail} what="los contadores de soporte" onRetry={refetchWorkspace} />}
 
-          <section className="trust-command-hero" style={{ '--tone': 'var(--blue)', '--tone-soft': '#eef5ff', marginBottom: '24px' } as React.CSSProperties}>
-            <div className="trust-command-copy">
-              <span className="trust-hero-eyebrow"><UiIcon name="headset" /> Mesa de Soporte</span>
-              <h1>Qué atender hoy</h1>
-              <p>Cada número es un caso que espera a alguien de soporte. Haz clic para ir a la bandeja ya filtrada; el icono <UiIcon name="info" /> explica qué hacer con él.</p>
-            </div>
-            <div className="trust-command-actions">
-              <AreaHomeShortcut />
-              <div className="trust-command-score" aria-label="Respondidos a tiempo en 30 días">
-                <div className="trust-score-orbit" style={{ background: `conic-gradient(var(--blue) 0 ${supportMetrics.onTime.rate ?? 0}%, rgba(37,99,235,.08) ${supportMetrics.onTime.rate ?? 0}% 100%)` }}>
-                  <div className="trust-score-core"><strong>{globalLoading ? '…' : supportMetrics.onTime.rate === null ? '—' : `${supportMetrics.onTime.rate}%`}</strong></div>
-                </div>
-                <div className="trust-score-summary">
-                  <span className="trust-score-summary-icon" style={{ background: 'var(--blue)' }}><UiIcon name="check" /></span>
-                  <strong>Respondidos a tiempo</strong>
-                  <span className="metric-info-tooltip" tabIndex={0}><UiIcon name="info" /><span className="metric-info-tooltip-content"><strong>Últimos 30 días</strong><p>De los tickets creados en los últimos 30 días que ya tienen respuesta o vencieron, qué porcentaje recibió su primera respuesta dentro del plazo de su categoría: 24 h fallas técnicas, 48 h solicitudes de ayuda, 72 h consultas.</p><div className="metric-info-tooltip-row"><span>A tiempo</span><b>{supportMetrics.onTime.ok}</b></div><div className="metric-info-tooltip-row"><span>Tarde o vencidos</span><b>{supportMetrics.onTime.late}</b></div></span></span>
-                  {supportMetrics.onTime.rate !== null && <Badge text={supportMetrics.onTime.rate >= 90 ? 'Excelente' : supportMetrics.onTime.rate >= 70 ? 'Aceptable' : 'Mejorar'} variant={supportMetrics.onTime.rate >= 90 ? 'green' : supportMetrics.onTime.rate >= 70 ? 'amber' : 'red'} />}
-                </div>
-              </div>
-            </div>
-          </section>
-
           <div className="dash-row-title"><h2>Pendientes ahora</h2><span>Ordenados por urgencia</span></div>
           <section className="dash-kpi-row" aria-label="Pendientes de soporte">
+            <KpiTile
+              label="Respondidos a tiempo"
+              value={supportMetrics.onTime.rate === null ? null : `${supportMetrics.onTime.rate}%`}
+              tone={supportMetrics.onTime.rate === null ? 'muted' : supportMetrics.onTime.rate >= 90 ? 'green' : supportMetrics.onTime.rate >= 70 ? 'amber' : 'red'}
+              iconName="check"
+              loading={globalLoading}
+              secondary={supportMetrics.onTime.rate === null ? 'Últimos 30 días' : `Últimos 30 días · ${supportMetrics.onTime.rate >= 90 ? 'excelente' : supportMetrics.onTime.rate >= 70 ? 'aceptable' : 'por mejorar'}`}
+              infoContent={<><strong>Últimos 30 días</strong><p>De los tickets creados en los últimos 30 días que ya tienen respuesta o vencieron, qué porcentaje recibió su primera respuesta dentro del plazo de su categoría: 24 h fallas técnicas, 48 h solicitudes de ayuda, 72 h consultas.</p><p>A tiempo: {supportMetrics.onTime.ok} · Tarde o vencidos: {supportMetrics.onTime.late}</p></>}
+            />
             <KpiTile
               label="Sin responder"
               value={workspaceData.unansweredTickets ?? (globalTicketsData ? supportMetrics.unanswered.length : null)}
@@ -1815,7 +1764,15 @@ export default function SupportPage() {
                         <td>
                           <Badge text={getStatusLabel(ticket.status, ticket.origin === 'QA')} variant={STATUS_TONES[ticket.status]} />
                         </td>
-                        <td><small>{ticket.sla || 'N/A'}</small></td>
+                        <td>
+                          {(ticket.status === 'ABIERTO' || ticket.status === 'SLA_VENCIDO') && slaHours(ticket.sla) ? (
+                            <span title={`Plazo de respuesta: ${ticket.sla}`}><Plazo hasta={new Date(Date.parse(ticket.createdAt) + (slaHours(ticket.sla) ?? 24) * 3_600_000).toISOString()} /></span>
+                          ) : ticket.autoCloseAt && (ticket.status === 'RESUELTO' || ticket.status === 'PENDIENTE_VENDEDOR' || ticket.status === 'PENDIENTE_COMPRADOR') ? (
+                            <small title="Si nadie responde, el ticket se cierra solo en esa fecha">Se cierra solo {vencimiento(ticket.autoCloseAt).texto.replace('vence ', '')}</small>
+                          ) : (
+                            <small>{ticket.sla || 'N/A'}</small>
+                          )}
+                        </td>
                         <td style={{ textAlign: 'center' }}>
                           <div className="seller-actions" style={{ minWidth: 'auto', justifyContent: 'center' }}>
                             <button className="row-action" type="button" onClick={() => setSelectedTicket(ticket)} title="Ver detalles">

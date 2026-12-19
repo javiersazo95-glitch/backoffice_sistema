@@ -14,6 +14,7 @@ import CapturerDetailModal from "./CapturerDetailModal";
 import CapturerAvatar from "./CapturerAvatar";
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RecordCard, RecordList, EmptyState } from '@/components/mobile';
+import { CabezaVista } from '@/components/vista';
 
 type Counts = { casas: number; servicios: number };
 
@@ -193,13 +194,7 @@ export default function CapturersPage() {
   return (
     <main className="cps">
       <style>{css + medalCss}</style>
-      <header className="cps-head">
-        <h1>Captadores</h1>
-        <p>
-          Gestiona captadores registrados, su estado, rendimiento y datos de
-          contacto.
-        </p>
-      </header>
+      <CabezaVista vista="conf-captadores" icono="users" titulo="Captadores" bajada="Gestiona captadores registrados, su estado, rendimiento y datos de contacto." />
 
       {q.isError && <QueryErrorNotice error={q.error} what="los captadores" onRetry={q.refetch} />}
 

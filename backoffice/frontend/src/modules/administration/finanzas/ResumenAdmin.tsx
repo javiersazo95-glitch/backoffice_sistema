@@ -5,13 +5,28 @@ import Badge from '@/components/shared/Badge';
 import { KpiTile, ActionQueue, InsightList, MiniBars, DashboardSection } from '@/components/dashboard/kit';
 import { formatElapsedHours } from './compartido';
 import { useFinanzas } from './FinanzasContext';
+import { TuDia } from '@/components/vista';
+import type { PasoDelDia } from '@/components/vista';
+import { diasHastaJueves } from '@/utils/age';
 
 export default function ResumenAdmin() {
-  const { navigate, activeView, setSelectedOrderCriticality, bootstrap, bootstrapLoading, bootstrapError, bootstrapErrorDetail, refetchBootstrap, withdrawalsLoading, withdrawalsError, withdrawalsErrorDetail, refetchWithdrawals, boletasPendientes, boletasLoading, boletasError, boletasErrorDetail, refetchBoletas, summaryOrders, activeWithdrawals, summaryExpenses, totalCollected, avgTicket, summaryCash, summaryProfit, summaryCashFund, summaryPartnerFund, summaryExpenseTotal, summaryCashAvailable, summaryPartnerWithdrawn, summaryPartnerPending, summaryPartnerAvailable, statusRows, summaryPeriodLabel, lateOrders, criticalOrdersCount, warningOrdersCount, pendingSettlements, pendingSettlementsAmount, withdrawalsToPayAmount, withdrawalsWithoutDocument, withdrawalsRetained, expensesWithoutReceipt, isSuperAdmin, adminInsights, insightUrgente } = useFinanzas();
+  const { navigate, activeView, setSelectedOrderCriticality, bootstrap, bootstrapLoading, bootstrapError, bootstrapErrorDetail, refetchBootstrap, withdrawalsLoading, withdrawalsError, withdrawalsErrorDetail, refetchWithdrawals, boletasPendientes, boletasLoading, boletasError, boletasErrorDetail, refetchBoletas, summaryOrders, activeWithdrawals, summaryExpenses, totalCollected, avgTicket, summaryCash, summaryProfit, summaryCashFund, summaryPartnerFund, summaryExpenseTotal, summaryCashAvailable, summaryPartnerWithdrawn, summaryPartnerPending, summaryPartnerAvailable, statusRows, summaryPeriodLabel, lateOrders, criticalOrdersCount, warningOrdersCount, pendingSettlements, pendingSettlementsAmount, withdrawalsToPayAmount, withdrawalsWithoutDocument, withdrawalsRetained, expensesWithoutReceipt, isSuperAdmin, adminInsights, variacionVentas, variacionGanancia, variacionCaja } = useFinanzas();
+  const diasJueves = diasHastaJueves();
+  const textoJueves = diasJueves === 0 ? 'Hoy es jueves: día de pago' : diasJueves === 1 ? 'Mañana es el pago del jueves' : `Faltan ${diasJueves} días para el pago del jueves`;
+  const pasosDelDia: PasoDelDia[] = [];
+  if (bootstrap && criticalOrdersCount > 0) pasosDelDia.push({ id: 'atrasados', tono: 'rojo', icono: 'clock', titulo: `${criticalOrdersCount} ${criticalOrdersCount === 1 ? 'pedido lleva' : 'pedidos llevan'} demasiado tiempo sin avanzar`, detalle: 'El comprador ya pagó y sigue esperando. Contacta al vendedor.', to: '/administracion/pedidos?criticidad=critical', boton: 'Ver los pedidos' });
+  if (activeWithdrawals.length > 0 && withdrawalsWithoutDocument > 0) pasosDelDia.push({ id: 'sin-doc', tono: diasJueves <= 1 ? 'rojo' : 'ambar', icono: 'document', titulo: `${withdrawalsWithoutDocument} ${withdrawalsWithoutDocument === 1 ? 'retiro necesita' : 'retiros necesitan'} su boleta o factura antes de pagar`, detalle: textoJueves, plazo: diasJueves === 0 ? 'hoy' : `en ${diasJueves} ${diasJueves === 1 ? 'día' : 'días'}`, to: '/administracion/pago-proveedores', boton: 'Completar documentos' });
+  const listos = activeWithdrawals.length - withdrawalsWithoutDocument - withdrawalsRetained;
+  if (listos > 0) pasosDelDia.push({ id: 'pagar', tono: 'azul', icono: 'bank', titulo: `${listos} ${listos === 1 ? 'retiro está listo' : 'retiros están listos'} para pagar`, detalle: `${textoJueves} · ${formatMoney(withdrawalsToPayAmount)} en total`, plazo: diasJueves === 0 ? 'hoy' : `en ${diasJueves} ${diasJueves === 1 ? 'día' : 'días'}`, to: '/administracion/pago-proveedores', boton: 'Ir a pagar' });
+  if (withdrawalsRetained > 0) pasosDelDia.push({ id: 'retenidos', tono: 'ambar', icono: 'lock', titulo: `${withdrawalsRetained} ${withdrawalsRetained === 1 ? 'retiro tiene' : 'retiros tienen'} los fondos retenidos`, detalle: 'La tienda está suspendida. No se paga hasta que Confianza la reactive.', to: '/administracion/pago-proveedores', boton: 'Ver cuáles' });
+  if (boletasPendientes && boletasPendientes.length > 0) pasosDelDia.push({ id: 'boletas', tono: 'morado', icono: 'receipt', titulo: `${boletasPendientes.length} ${boletasPendientes.length === 1 ? 'perfil necesita' : 'perfiles necesitan'} su boleta por planes o Tiendita`, detalle: 'Emite un solo documento por perfil; le llega en un solo correo.', to: '/administracion/pedidos?boletas=1', boton: 'Emitir boletas' });
+  if (bootstrap && expensesWithoutReceipt > 0) pasosDelDia.push({ id: 'gastos', tono: 'gris', icono: 'receipt', titulo: `${expensesWithoutReceipt} ${expensesWithoutReceipt === 1 ? 'gasto' : 'gastos'} sin comprobante`, detalle: 'Súbelo para que la contabilidad cuadre.', to: '/administracion/gastos?tab=gastos', boton: 'Subir comprobantes' });
+
   return (
     <>
       {activeView === 'resumen' && (
         <>
+          <TuDia pasos={pasosDelDia} />
           <div className="dash-row-title"><h2>Pendientes ahora</h2><span>No dependen del rango de fechas</span></div>
           <section className="dash-kpi-row" aria-label="Pendientes de administración">
             <KpiTile
@@ -76,12 +91,12 @@ export default function ResumenAdmin() {
             />
           </section>
 
-          <InsightList items={adminInsights.filter((item) => item !== insightUrgente)} loading={bootstrapLoading} />
+          <InsightList items={adminInsights} loading={bootstrapLoading} />
 
           <div className="dash-row-title"><h2>Resultado del periodo</h2><span>{summaryPeriodLabel} · cambia el rango arriba a la derecha</span></div>
           <section className="dash-kpi-row" aria-label="Resultado del periodo">
             <KpiTile
-              label="Ventas"
+              variacion={variacionVentas} label="Ventas"
               value={bootstrap ? formatMoney(totalCollected) : null}
               tone="blue"
               iconName="cart"
@@ -93,7 +108,7 @@ export default function ResumenAdmin() {
               infoContent={<><strong>Cómo leerlo</strong><p>Total pagado por los compradores en los pedidos creados dentro del rango (incluye envío). No es ganancia: la mayor parte se liquida a los vendedores.</p></>}
             />
             <KpiTile
-              label="Ganancia neta"
+              variacion={variacionGanancia} label="Ganancia neta"
               value={bootstrap ? formatMoney(summaryProfit) : null}
               tone="green"
               iconName="percent"
@@ -105,7 +120,7 @@ export default function ResumenAdmin() {
               infoContent={<><strong>Cómo leerlo</strong><p>Lo que realmente queda para RepuesTop: comisión de los pedidos finalizados y venta de Monedas, descontados el IVA y la comisión de Flow. Es la misma cifra que muestra Caja. De aquí, 70% va a caja operativa y 30% a socios.</p></>}
             />
             <KpiTile
-              label="Caja operativa"
+              variacion={variacionCaja} label="Caja operativa"
               value={bootstrap ? formatMoney(summaryCashAvailable) : null}
               tone={summaryCashAvailable < 0 ? 'red' : 'green'}
               iconName="wallet"

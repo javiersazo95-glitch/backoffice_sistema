@@ -20,7 +20,7 @@ import VerificacionAltaSii from './VerificacionAltaSii';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { DetailHost, FilterSheet, FilterTrigger } from '@/components/mobile';
 import { countActiveFilters } from '@/utils/filters';
-import { CabezaVista } from '@/components/vista';
+import { CabezaVista, FichaDecision, Antiguedad } from '@/components/vista';
 
 
 type RequiredDocumentStatus = ValidationStatus | 'POR_CORREGIR';
@@ -736,6 +736,7 @@ export default function ValidationsPage() {
                       <UiIcon name="calendar" />
                       {group.uploadedAt ? new Date(group.uploadedAt).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Sin fecha'}
                     </span>
+                    {group.status === 'PENDIENTE' && <Antiguedad desde={group.uploadedAt} tipo="validacion" etiqueta="Espera desde" />}
                     <span className="validation-request-footer">
                       <span>
                         <UiIcon name="users" />
@@ -762,6 +763,7 @@ export default function ValidationsPage() {
 
               {selectedGroup && (
                 <>
+                  <FichaDecision sellerId={selectedGroup.sellerId} titulo="Para decidir: cómo le ha ido a esta tienda" />
                   <section className="validation-panel">
                     <PanelTitle icon="home" title="Datos de la tienda" />
 

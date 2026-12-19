@@ -126,3 +126,25 @@ td { overflow-wrap: break-word; word-break: normal; }
 .table-wrap > table th:last-child { background: #f6f9fd; }
 .table-wrap > table tbody tr:hover td:last-child { background: #f4f8ff; }
 @media (max-width: 760px) { .table-wrap > table th:last-child, .table-wrap > table td:last-child { position: static; box-shadow: none; } }
+
+/* Gestión de permisos: encabezado compacto, sin adornos */
+.permissions-hero { min-height: 0; padding: 18px 22px; border-radius: var(--bo-radio-g); }
+.permissions-hero h2 { margin: 0; font-size: var(--l-titulo); }
+.permissions-hero p { margin: .25rem 0 0; }
+
+/* Tablas con columnas de ancho fijo apretaban el contenido (Prioridad/Estado se pisaban): se reparten según lo que llevan y, si no caben, se desplazan */
+.table-wrap > table { table-layout: auto; min-width: 980px; }
+.table-wrap > table td { min-width: 64px; }
+.table-wrap > table[style*="fixed"] { table-layout: auto !important; width: max-content !important; min-width: 100% !important; }
+.table-wrap > table[style*="fixed"] :is(th, td) { width: auto !important; }
+/* Tickets: en pantallas medianas se ocultan Tipo y Plataforma (están en el detalle) para que Prioridad, Estado y SLA se vean sin desplazarse */
+.table-wrap > table[style*="fixed"] td { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1500px) and (min-width: 761px) {
+  .table-wrap > table[style*="fixed"] :is(th, td):is(:nth-child(4), :nth-child(5)) { display: none; }
+}
+.table-wrap > table[style*="fixed"] td { max-width: 170px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+
+/* Pago a tiendas: en pantallas medianas se esconden cuenta, número y correo (están en el botón del banco) para que Monto y Fecha se vean sin desplazarse */
+@media (max-width: 1500px) and (min-width: 761px) {
+  .pp-tabla-retiros :is(th, td):is(:nth-child(6), :nth-child(7), :nth-child(9)) { display: none; }
+}

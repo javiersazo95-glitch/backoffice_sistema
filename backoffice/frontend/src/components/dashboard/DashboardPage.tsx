@@ -1,4 +1,5 @@
-import { CabezaVista } from '@/components/vista';
+import { CabezaVista, TuDia } from '@/components/vista';
+import type { PasoDelDia } from '@/components/vista';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -138,10 +139,13 @@ export default function DashboardPage() {
     suspended: suspendedCount ?? 0,
   }), [over5, between2And5, critical, alta, validationsOver3, validationsPending, reportsTodayCount, suspendedCount]);
 
-  const insightUrgente = insights.find((i) => i.tone === 'alert') ?? insights.find((i) => i.tone === 'warn');
-  const consejoConfianza = insightUrgente
-    ? { texto: insightUrgente.text, boton: insightUrgente.actionLabel, to: insightUrgente.to, alTocar: insightUrgente.onAction, tono: insightUrgente.tone === 'alert' ? 'rojo' as const : 'ambar' as const }
-    : null;
+  const pasosDelDia: PasoDelDia[] = [];
+  if ((over5 ?? 0) > 0) pasosDelDia.push({ id: 'med', tono: 'rojo', icono: 'scale', titulo: `${over5} ${over5 === 1 ? 'mediación lleva' : 'mediaciones llevan'} más de 5 días abiertas`, detalle: 'El comprador ya pagó y sigue esperando. Empieza por la más antigua.', to: '/confianza/mediations', boton: 'Ver mediaciones' });
+  if ((critical ?? 0) > 0) pasosDelDia.push({ id: 'alertas', tono: 'rojo', icono: 'alert', titulo: `${critical} ${critical === 1 ? 'alerta crítica espera' : 'alertas críticas esperan'} revisión`, detalle: 'Lee la evidencia y márcala como revisada.', to: '/confianza/alertas?severity=CRITICA', boton: 'Revisar alertas' });
+  if ((data?.receiptsOverdue ?? 0) > 0) pasosDelDia.push({ id: 'boletas', tono: 'rojo', icono: 'receipt', titulo: `${data?.receiptsOverdue} ${data?.receiptsOverdue === 1 ? 'tienda pasó' : 'tiendas pasaron'} el plazo para emitir su boleta`, detalle: 'Avísales: tienen 2 días desde el pago.', to: '/confianza/comprobantes', boton: 'Ver comprobantes' });
+  if ((validationsOver3 ?? 0) > 0) pasosDelDia.push({ id: 'valid', tono: 'ambar', icono: 'fileCheck', titulo: `${validationsOver3} ${validationsOver3 === 1 ? 'tienda espera' : 'tiendas esperan'} más de 3 días su validación`, detalle: 'No pueden vender hasta que se revisen sus documentos.', to: '/confianza/validations', boton: 'Revisar documentos' });
+  else if ((validationsPending ?? 0) > 0) pasosDelDia.push({ id: 'valid', tono: 'azul', icono: 'fileCheck', titulo: `${validationsPending} ${validationsPending === 1 ? 'validación pendiente' : 'validaciones pendientes'}`, to: '/confianza/validations', boton: 'Revisar documentos' });
+  if ((reportsTodayCount ?? 0) > 0) pasosDelDia.push({ id: 'reportes', tono: 'morado', icono: 'flag', titulo: `${reportsTodayCount} ${reportsTodayCount === 1 ? 'reporte nuevo' : 'reportes nuevos'} hoy de usuarios`, detalle: 'Si varios apuntan a la misma tienda, abre una alerta o una mediación.', to: '/confianza/reports', boton: 'Ver reportes' });
 
   const loadingAny = summary.isLoading || mediations.isLoading || alerts.isLoading;
 
@@ -181,9 +185,10 @@ export default function DashboardPage() {
         vista="conf-resumen"
         icono="shield"
         titulo="Qué atender hoy"
-        consejo={consejoConfianza}
         accion={<AreaHomeShortcut />}
       />
+
+      <TuDia pasos={pasosDelDia} />
 
       <div className="dash-row-title"><h2>Pendientes ahora</h2><span>Ordenados por urgencia</span></div>
       <section className="dash-kpi-row" aria-label="Pendientes">
@@ -235,6 +240,19 @@ export default function DashboardPage() {
           infoContent={<><strong>Qué hacer</strong><p>Tiendas nuevas que subieron sus documentos (RUT, cédula, inicio de actividades) y no pueden vender hasta que las apruebes. Revisa cada documento y aprueba, pide corrección o rechaza.</p></>}
         />
         <KpiTile
+          label="Boletas de venta atrasadas"
+          value={data?.receiptsOverdue ?? null}
+          tone="red"
+          urgent
+          iconName="receipt"
+          to="/confianza/comprobantes"
+          secondary={data?.receiptFollowups !== undefined ? `${data.receiptFollowups} pendientes en total · plazo de 2 días` : undefined}
+          loading={summary.isLoading}
+          error={summary.isError ? summary.error : undefined}
+          onRetry={summary.refetch}
+          infoContent={<><strong>Qué hacer</strong><p>Cada venta pagada necesita su boleta o factura, y la tienda tiene 2 días para subirla. Abre «Comprobantes de venta», empieza por las que más tiempo llevan y avisa a la tienda.</p></>}
+        />
+        <KpiTile
           label="Reportes de usuarios hoy"
           value={reportsTodayCount}
           tone="violet"
@@ -258,7 +276,7 @@ export default function DashboardPage() {
         />
       </section>
 
-      <InsightList items={insights.filter((i) => i !== insightUrgente)} loading={loadingAny} />
+      <InsightList items={insights} loading={loadingAny} />
 
       <section className="dash-grid">
         <ActionQueue
