@@ -18,6 +18,7 @@ import FounderSellerName from '@/components/shared/FounderSellerName';
 import UiIcon from '@/components/shared/UiIcon';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RecordCard, RecordList, EmptyState, DetailHost } from '@/components/mobile';
+import { CabezaVista } from '@/components/vista';
 
 const SEVERITY_TONE: Record<string, 'danger' | 'warning' | 'default'> = {
   CRITICA: 'danger',
@@ -135,12 +136,7 @@ export default function AlertsPage() {
 
   return (
     <>
-      <div className="page-header">
-        <div className="page-title">
-          <h1>Alertas</h1>
-          <p>Monitoreo de señales de riesgo y alertas del sistema</p>
-        </div>
-        <div className="header-actions">
+      <CabezaVista vista="conf-alertas" titulo="Alertas" bajada="Monitoreo de señales de riesgo y alertas del sistema" icono="alert" accion={<>
           <input
             type="search"
             className="input"
@@ -159,8 +155,7 @@ export default function AlertsPage() {
             <option value="MEDIA">Media</option>
           </select>
           <AreaHomeShortcut />
-        </div>
-      </div>
+        </>} />
       {isError && <QueryErrorNotice error={error} what="las alertas" onRetry={refetch} />}
 
       <div className="metric-grid compact">

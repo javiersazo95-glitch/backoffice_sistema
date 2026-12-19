@@ -1,0 +1,40 @@
+/* Sistema de diseño del backoffice (bo-): colores, escala de texto, radios y movimiento. */
+:root {
+  --bo-marino: #0d2136;
+  --bo-marino-2: #112b46;
+  --bo-marino-3: #071625;
+  --bo-accion: #0b5ee8;
+  --bo-accion-osc: #0848b8;
+  --bo-fondo: #f1f5fa;
+  --bo-superficie: #ffffff;
+  --bo-borde: #dce4ef;
+  --bo-tinta: #0f1b2d;
+  --bo-gris: #52627a;
+  --bo-acento: #0b5ee8;
+  --bo-acento-fondo: #e8f0ff;
+
+  --l-titulo: clamp(1.35rem, 1.1rem + 1vw, 1.75rem);
+  --l-seccion: 1.05rem;
+  --l-texto: .9375rem;
+  --l-apoyo: .8125rem;
+  --l-mini: .72rem;
+  --l-cifra: clamp(1.35rem, 1.1rem + .8vw, 1.7rem);
+
+  --bo-radio: 14px;
+  --bo-radio-g: 18px;
+  --bo-sombra: 0 1px 2px rgba(15, 27, 45, .05), 0 8px 24px -14px rgba(15, 27, 45, .22);
+  --bo-sombra-alta: 0 14px 32px -16px rgba(15, 27, 45, .45);
+  --bo-suave: cubic-bezier(.2, .8, .3, 1);
+  --bo-lateral: 264px;
+  --bo-lateral-chico: 76px;
+}
+
+/* Un acento por área: se pone con data-area en el shell. */
+[data-area='administracion'] { --bo-acento: #0e7c86; --bo-acento-fondo: #e2f5f6; }
+[data-area='confianza'] { --bo-acento: #4a4fd6; --bo-acento-fondo: #ecedff; }
+[data-area='soporte'] { --bo-acento: #0b5ee8; --bo-acento-fondo: #e8f0ff; }
+[data-area='captador'] { --bo-acento: #b86a00; --bo-acento-fondo: #fff2db; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bo-vista *, .bo-vista *::before, .bo-vista *::after, .bo-velo, .bo-hoja { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

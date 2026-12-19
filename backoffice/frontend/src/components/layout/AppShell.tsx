@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
+import { getAreaFromPath } from './navConfig';
 import { useAuth } from '@/context/AuthContext';
 import Sidebar from './Sidebar';
 import HelpSupportWidget from '@/components/shared/HelpSupportWidget';
@@ -8,10 +9,13 @@ import NotificationBell from './NotificationBell';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import MobileShell from '@/components/mobile/MobileShell';
 
-export default function AppShell({ children, noSidebar }: { children?: ReactNode; noSidebar?: boolean }) {
+/** `noSidebar` ya no oculta el menú: las fichas y Soporte usan el mismo marco que el resto. */
+export default function AppShell({ children }: { children?: ReactNode; noSidebar?: boolean }) {
   const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isMobile = useIsMobile();
+  const { pathname } = useLocation();
+  const area = getAreaFromPath(pathname);
 
   // Telefonos: shell propio (barra superior + barra inferior + hoja "Mas"). El escritorio
   // sigue por las dos ramas de abajo sin cambios.
@@ -19,21 +23,8 @@ export default function AppShell({ children, noSidebar }: { children?: ReactNode
     return <MobileShell>{children ?? <Outlet />}</MobileShell>;
   }
 
-  if (noSidebar) {
-    return (
-      <div className="app-shell" style={{ display: 'block' }}>
-        <main className="content" style={{ maxWidth: '1440px', margin: '0 auto', padding: '24px' }}>
-          <header className="app-shell-topbar">
-            <NotificationBell user={user} />
-          </header>
-          {children ?? <Outlet />}
-        </main>
-      </div>
-    );
-  }
-
   return (
-    <div className="app-shell">
+    <div className="app-shell bo-shell" data-area={area ?? undefined}>
       {/* Mobile top bar */}
       <header className="mobile-topbar">
         <button
@@ -62,8 +53,9 @@ export default function AppShell({ children, noSidebar }: { children?: ReactNode
 
       <Sidebar user={user} mobileOpen={sidebarOpen} onMobileClose={() => setSidebarOpen(false)} />
 
-      <main className="content">
-        <header className="app-shell-topbar">
+      <main className="content bo-contenido">
+        <header className="app-shell-topbar bo-barra">
+          <span className="bo-barra-fecha">{new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Santiago' })}</span>
           <NotificationBell user={user} />
         </header>
         {children ?? <Outlet />}

@@ -22,6 +22,7 @@ import ComunidadConcursosPanel from './ComunidadConcursosPanel';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RecordCard, RecordList, EmptyState, FilterSheet, FilterTrigger } from '@/components/mobile';
 import { countActiveFilters } from '@/utils/filters';
+import { CabezaVista } from '@/components/vista';
 
 const OBJECT_TYPE_META: Record<ReportObjectType, { label: string; tone: string }> = {
   ANUNCIO: { label: 'Anuncio', tone: 'blue' },
@@ -257,15 +258,9 @@ export default function ReportsPage() {
 
   return (
     <>
-      <div className="page-header">
-        <div className="page-title">
-          <h1>Gestión Comunidad</h1>
-          <p>Gestión de reportes enviados desde la aplicación sobre anuncios, productos, tiendas, chats de cotización, opiniones de compradores, fallas automotrices y la comunidad</p>
-        </div>
-        <div className="header-actions">
+      <CabezaVista vista="conf-comunidad" titulo="Gestión Comunidad" bajada="Gestión de reportes enviados desde la aplicación sobre anuncios, productos, tiendas, chats de cotización, opiniones de compradores, fallas automotrices y la comunidad" icono="handshake" accion={<>
           <AreaHomeShortcut />
-        </div>
-      </div>
+        </>} />
       <div role="tablist" aria-label="Vista" style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         <button type="button" role="tab" aria-selected={vista === 'reportes'} className={vista === 'reportes' ? 'primary-button' : 'secondary-button'} onClick={() => setVista('reportes')}>
           Reportes

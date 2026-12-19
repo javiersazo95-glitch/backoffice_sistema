@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import UiIcon from '@/components/shared/UiIcon';
+import { CifraViva } from '@/components/vista/Vivo';
 
 export type KpiTone = 'blue' | 'amber' | 'violet' | 'red' | 'green' | 'muted';
 
@@ -30,38 +31,36 @@ export interface KpiTileProps {
  * i) y nunca muestra "0" cuando en realidad fallo la carga: en ese caso dice "No se pudo cargar"
  * y ofrece reintentar.
  */
+const TONO: Record<KpiTone, string> = { blue: 'azul', amber: 'ambar', violet: 'morado', red: 'rojo', green: 'verde', muted: 'gris' };
+
 export default function KpiTile({ label, value, tone, secondary, to, iconName = 'dashboard', loading, error, onRetry, urgent, infoContent }: KpiTileProps) {
   const navigate = useNavigate();
   const isUrgent = Boolean(urgent) && typeof value === 'number' && value > 0;
-  const className = `dash-kpi tone-${tone}${isUrgent ? ' dash-kpi--urgent' : ''}${to ? ' dash-kpi--link' : ''}`;
+  const className = `bo-contador is-${TONO[tone]}${isUrgent ? ' es-urgente' : ''}${typeof value === 'string' && value.length > 10 ? ' es-largo' : ''}`;
 
   const body = (
     <>
-      <div className="dash-kpi-head">
-        <span className="dash-kpi-icon"><UiIcon name={iconName} /></span>
-        <span className="dash-kpi-label">
-          {label}
-          {infoContent && (
-            <span className="metric-info-tooltip" tabIndex={0} onClick={(event) => event.stopPropagation()}>
-              <UiIcon name="info" />
-              <span className="metric-info-tooltip-content">{infoContent}</span>
-            </span>
-          )}
-        </span>
-      </div>
+      <i><UiIcon name={iconName} /></i>
       {loading ? (
-        <span className="dash-skeleton-line dash-skeleton-line--value" aria-label="Cargando" />
+        <span className="bo-linea" aria-label="Cargando" />
       ) : error ? (
-        <span className="dash-kpi-error">
+        <>
           <strong>—</strong>
-          <small>No se pudo cargar.</small>
-          {onRetry && <button type="button" className="dash-link-button" onClick={(event) => { event.stopPropagation(); void onRetry(); }}>Reintentar</button>}
-        </span>
+          {onRetry && <span role="button" tabIndex={0} className="bo-reintentar" onClick={(event) => { event.stopPropagation(); void onRetry(); }}>No se pudo cargar · Reintentar</span>}
+        </>
       ) : (
-        <strong className="dash-kpi-value">{value === null || value === undefined ? '—' : typeof value === 'number' ? value.toLocaleString('es-CL') : value}</strong>
+        <strong>{typeof value === 'number' ? <CifraViva valor={value} /> : value ?? '—'}</strong>
       )}
-      {secondary && !loading && !error && <span className="dash-kpi-secondary">{secondary}</span>}
-      {to && <span className="dash-kpi-go">Abrir <UiIcon name="arrowRight" /></span>}
+      <span>
+        {label}
+        {infoContent && (
+          <span className="metric-info-tooltip" tabIndex={0} onClick={(event) => event.stopPropagation()}>
+            <UiIcon name="info" />
+            <span className="metric-info-tooltip-content">{infoContent}</span>
+          </span>
+        )}
+      </span>
+      {secondary && !loading && !error && <small>{secondary}</small>}
     </>
   );
 

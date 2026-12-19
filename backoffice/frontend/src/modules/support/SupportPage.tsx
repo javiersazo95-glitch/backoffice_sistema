@@ -26,6 +26,7 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { RecordCard, RecordList, EmptyState, FilterSheet, FilterTrigger, DetailHost } from '@/components/mobile';
 import { countActiveFilters } from '@/utils/filters';
 import SoporteCargaInventarioView, { useResumenCargaInventario } from './cargaInventario/SoporteCargaInventarioView';
+import { CabezaVista } from '@/components/vista';
 
 const PLATFORM_LABELS: Record<TicketPlatform, string> = {
   ADMINISTRACION_CONTABLE: 'Administración Contable',
@@ -291,15 +292,9 @@ function SupportQaPage() {
 
   return (
     <div className="support-qa-page">
-      <div className="page-header">
-        <div className="page-title">
-          <h1>Registro QA</h1>
-          <p>Registra y gestiona los defectos del sistema.</p>
-        </div>
-        <div className="header-actions">
+      <CabezaVista vista="" titulo="Registro QA" bajada="Registra y gestiona los defectos del sistema." icono="alert" accion={<>
           <AreaHomeShortcut />
-        </div>
-      </div>
+        </>} />
 
       <nav className="module-tabs" aria-label="Bugs" style={{ marginBottom: '20px' }}>
         <button
@@ -1173,19 +1168,13 @@ export default function SupportPage() {
 
   return (
     <>
-      <div className="page-header">
-        <div className="page-title">
-          <h1>Soporte Técnico</h1>
-          <p>Mesa de ayuda MVP para incidencias operativas y consultas de uso</p>
-        </div>
-        <div className="header-actions">
+      <CabezaVista vista="" titulo="Soporte Técnico" bajada="Mesa de ayuda MVP para incidencias operativas y consultas de uso" icono="message" accion={<>
           <button className="primary-button" type="button" onClick={() => setCreateModalOpen(true)}>
             <UiIcon name="plus" />
             Crear ticket
           </button>
           <AreaHomeShortcut />
-        </div>
-      </div>
+        </>} />
 
       <nav className="module-tabs" aria-label="Vistas de soporte">
         <button

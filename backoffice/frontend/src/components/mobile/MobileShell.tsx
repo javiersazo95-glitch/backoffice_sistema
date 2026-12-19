@@ -75,9 +75,7 @@ export default function MobileShell({ children }: { children: ReactNode }) {
     { key: 'help', label: 'Ayuda e incidencias', icon: 'help', hint: 'Preguntas frecuentes y reporte de fallas', onPress: () => { setMoreOpen(false); setHelpOpen(true); } },
   ];
   if (user?.role === Role.SUPER_ADMIN) {
-    if (nav?.area !== 'administracion') {
-      accountActions.push({ key: 'withdrawals', label: 'Retirar dinero', icon: 'wallet', onPress: () => { setMoreOpen(false); navigate('/retiros'); } });
-    }
+    // «Retirar dinero» es de Administración: ya figura en su propio menú y no se ofrece en los demás equipos.
     accountActions.push({ key: 'permissions', label: 'Gestión de permisos', icon: 'shieldCheck', onPress: () => { setMoreOpen(false); navigate('/configuracion'); } });
   }
 

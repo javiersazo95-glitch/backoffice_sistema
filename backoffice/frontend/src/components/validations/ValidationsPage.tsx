@@ -20,6 +20,7 @@ import VerificacionAltaSii from './VerificacionAltaSii';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { DetailHost, FilterSheet, FilterTrigger } from '@/components/mobile';
 import { countActiveFilters } from '@/utils/filters';
+import { CabezaVista } from '@/components/vista';
 
 
 type RequiredDocumentStatus = ValidationStatus | 'POR_CORREGIR';
@@ -607,17 +608,12 @@ export default function ValidationsPage() {
 
   return (
     <section className="validation-workspace">
-      <div className="validation-page-head">
-        <div>
-          <h1>{{registros:'Validación de registros',captadores:'Registros captadores',servicios:'Servicios automotrices',automotoras:'Automotoras'}[activeTab]}</h1>
-          <p>
-            {{registros:'Revisa y valida solicitudes de registro de vendedores y documentación KYC.',captadores:'Aprueba o rechaza las postulaciones de nuevos captadores.',servicios:'Revisa la acreditación legal independiente de talleres y servicios automotrices.',automotoras:'Acredita a las automotoras que publican sus vehículos en la Comunidad.'}[activeTab]}
-          </p>
-        </div>
-        <button className="validation-help-button" type="button" aria-label="Ayuda">
-          ?
-        </button>
-      </div>
+      <CabezaVista
+        vista="conf-validaciones"
+        icono="fileCheck"
+        titulo={{ registros: 'Validación de registros', captadores: 'Registros captadores', servicios: 'Servicios automotrices', automotoras: 'Automotoras' }[activeTab]}
+        bajada={{ registros: 'Revisa y valida solicitudes de registro de vendedores y documentación KYC.', captadores: 'Aprueba o rechaza las postulaciones de nuevos captadores.', servicios: 'Revisa la acreditación legal independiente de talleres y servicios automotrices.', automotoras: 'Acredita a las automotoras que publican sus vehículos en la Comunidad.' }[activeTab]}
+      />
 
       {isErrorValidations && <QueryErrorNotice error={errorValidations} what="las validaciones" onRetry={refetchValidations} />}
 

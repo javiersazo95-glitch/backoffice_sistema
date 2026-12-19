@@ -1,3 +1,4 @@
+import { CabezaVista } from '@/components/vista';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -9,7 +10,6 @@ import * as sellersApi from '@/api/sellers';
 import { useDashboardSummary } from '@/hooks/useDashboard';
 import Badge from '@/components/shared/Badge';
 import AreaHomeShortcut from '@/components/shared/AreaHomeShortcut';
-import UiIcon from '@/components/shared/UiIcon';
 import QueryErrorNotice from '@/components/shared/QueryErrorNotice';
 import { KpiTile, ActionQueue, InsightList, MiniBars } from '@/components/dashboard/kit';
 import { fetchAllPages } from '@/utils/pagination';
@@ -138,6 +138,11 @@ export default function DashboardPage() {
     suspended: suspendedCount ?? 0,
   }), [over5, between2And5, critical, alta, validationsOver3, validationsPending, reportsTodayCount, suspendedCount]);
 
+  const insightUrgente = insights.find((i) => i.tone === 'alert') ?? insights.find((i) => i.tone === 'warn');
+  const consejoConfianza = insightUrgente
+    ? { texto: insightUrgente.text, boton: insightUrgente.actionLabel, to: insightUrgente.to, alTocar: insightUrgente.onAction, tono: insightUrgente.tone === 'alert' ? 'rojo' as const : 'ambar' as const }
+    : null;
+
   const loadingAny = summary.isLoading || mediations.isLoading || alerts.isLoading;
 
   const oldestMediations = activeList.slice(0, 5).map((m: MediationResponse) => {
@@ -172,29 +177,25 @@ export default function DashboardPage() {
     <>
       {summary.isError && <QueryErrorNotice error={summary.error} what="los indicadores del panel" onRetry={summary.refetch} />}
 
-      <section className={`trust-command-hero tone-${trustTone(trustScore)}`}>
-        <div className="trust-command-copy">
-          <span className="trust-hero-eyebrow"><UiIcon name="scale" /> Mediación y Confianza</span>
-          <h1>Qué atender hoy</h1>
-          <p>Los números de abajo son casos que esperan una decisión tuya. Haz clic en cualquiera para ir directo a la pantalla donde se resuelve; el icono <UiIcon name="info" /> explica qué hacer.</p>
-        </div>
-        <div className="trust-command-actions">
-          <AreaHomeShortcut />
-          <div className="trust-command-score" aria-label={`Nivel de confianza ${trustScore}%`}>
-            <div className="trust-score-orbit" style={{ background: `conic-gradient(var(--tone) 0 ${trustScore}%, rgba(37,99,235,.08) ${trustScore}% 100%)` }}>
-              <div className="trust-score-core"><strong>{summary.isLoading ? '…' : `${trustScore}%`}</strong></div>
-            </div>
-            <div className="trust-score-summary">
-              <span className="trust-score-summary-icon"><UiIcon name="scale" /></span>
-              <strong>Confianza {trustLevel}</strong>
-              <span className="metric-info-tooltip" tabIndex={0}><UiIcon name="info" /><span className="metric-info-tooltip-content"><strong>Índice de confianza</strong><p>Promedio del puntaje de confianza de las tiendas aprobadas (0 a 100). Es informativo: sube cuando las tiendas acumulan ventas sin reclamos y baja con mediaciones perdidas y suspensiones.</p></span></span>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CabezaVista
+        vista="conf-resumen"
+        icono="shield"
+        titulo="Qué atender hoy"
+        consejo={consejoConfianza}
+        accion={<AreaHomeShortcut />}
+      />
 
       <div className="dash-row-title"><h2>Pendientes ahora</h2><span>Ordenados por urgencia</span></div>
       <section className="dash-kpi-row" aria-label="Pendientes">
+        <KpiTile
+          label={`Confianza ${trustLevel}`}
+          value={`${trustScore}%`}
+          tone={trustTone(trustScore) === 'green' ? 'green' : trustTone(trustScore) === 'red' ? 'red' : 'amber'}
+          iconName="shield"
+          loading={summary.isLoading}
+          secondary="Promedio de confianza de las tiendas aprobadas"
+          infoContent={<><strong>Índice de confianza</strong><p>Promedio del puntaje de confianza de las tiendas aprobadas (0 a 100). Es informativo: sube cuando las tiendas acumulan ventas sin reclamos y baja con mediaciones perdidas y suspensiones.</p></>}
+        />
         <KpiTile
           label="Mediaciones con más de 5 días"
           value={over5}
@@ -257,7 +258,7 @@ export default function DashboardPage() {
         />
       </section>
 
-      <InsightList items={insights} loading={loadingAny} />
+      <InsightList items={insights.filter((i) => i !== insightUrgente)} loading={loadingAny} />
 
       <section className="dash-grid">
         <ActionQueue

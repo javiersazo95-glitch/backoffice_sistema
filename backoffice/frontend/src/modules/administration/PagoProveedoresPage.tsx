@@ -20,6 +20,7 @@ import { RecordCard, RecordList, EmptyState } from '@/components/mobile';
 import SaldosEnContraPanel from './SaldosEnContraPanel';
 import { DesgloseProvider, MontoInfo } from './desglose/DesgloseModal';
 import RespaldoSocioModal from './pagos/RespaldoSocioModal';
+import { CabezaVista } from '@/components/vista';
 
 
 /**
@@ -472,28 +473,14 @@ function PagoProveedoresContent() {
 
   return (
     <div className="admin-finance-page">
-      <header className="page-header">
-        <div className="header-title">
-          <h1>Pago a proveedores</h1>
-          <p>Gestión y conciliación de depósitos semanales a tiendas de repuestos.</p>
-        </div>
-        <div className="header-actions">
+      <CabezaVista vista="admin-proveedores" titulo="Pago a proveedores" bajada="Gestión y conciliación de depósitos semanales a tiendas de repuestos." icono="bank" accion={<>
           {activeTab === 'gestion' ? (
             <button
-              className="primary-button"
+              className="bo-boton is-verde"
               type="button"
               onClick={() => setIsProcesarModalOpen(true)}
               disabled={pendingWithdrawals.length === 0 && pendingPartnerWithdrawals.length === 0}
-              style={{
-                background: 'linear-gradient(135deg, #2e7d32 0%, #4caf50 100%)',
-                borderColor: '#2e7d32',
-                color: '#fff',
-                fontWeight: 'bold',
-                boxShadow: '0 4px 10px rgba(46, 125, 50, 0.2)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}
+              
               title="Solo para la nómina BCI: marca pagados los retiros de la última nómina exportada. Las transferencias 1:1 se marcan una a una desde cada fila."
             >
               <UiIcon name="check" /> Procesar pago (nómina)
@@ -503,8 +490,7 @@ function PagoProveedoresContent() {
               <UiIcon name="refresh" /> Actualizar
             </button>
           )}
-        </div>
-      </header>
+        </>} />
       {withdrawalsError && <QueryErrorNotice error={withdrawalsErrorDetail} what="los retiros de vendedores" onRetry={refetch} />}
       {paymentsError && <QueryErrorNotice error={paymentsErrorDetail} what="los pagos realizados" onRetry={refetchPayments} />}
       {partnerWithdrawalsError && <QueryErrorNotice error={partnerWithdrawalsErrorDetail} what="los retiros de socios" onRetry={refetchPartnerWithdrawals} />}
