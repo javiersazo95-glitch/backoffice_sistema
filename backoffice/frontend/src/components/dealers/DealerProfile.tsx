@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { decideDealer, downloadDealerDocument, getDealerProfile, viewDealerDocument, type DealerDocumentType, type DealerTracking } from '@/api/dealers';
+import { decideDealer, downloadDealerDocument, getDealerPapers, getDealerProfile, viewDealerDocument, viewDealerPaper, type DealerDocumentType, type DealerTracking } from '@/api/dealers';
 import { ETIQUETA_PERFIL } from '@/api/pedidosCuenta';
 import { resolveProfileImageUrl } from '@/api/client';
 import Badge from '@/components/shared/Badge';
@@ -10,7 +10,7 @@ import { showToast } from '@/components/layout/Toast';
 import { formatCurrency, formatDate } from '@/utils/formatters';
 import { getWorkshopStatusLabel, getWorkshopStatusTone } from '@/components/workshops/status';
 
-export type DealerProfileTab = 'flota' | 'reportes' | 'tiendita';
+export type DealerProfileTab = 'flota' | 'papeles' | 'reportes' | 'tiendita';
 
 const LISTADO = '/confianza/sellers?tab=automotoras';
 const PAGINA = 6;
@@ -81,6 +81,8 @@ export default function DealerProfile({ id, initialTab = 'flota', fallback }: { 
   const queryClient = useQueryClient();
 
   const { data, isLoading, isError } = useQuery({ queryKey: ['dealer-profile', id], queryFn: () => getDealerProfile(id) });
+  const papelesQuery = useQuery({ queryKey: ['dealer-papers', id], queryFn: () => getDealerPapers(id) });
+  const papeles = papelesQuery.data ?? [];
   const refrescar = () => {
     void queryClient.invalidateQueries({ queryKey: ['dealer-profile', id] });
     void queryClient.invalidateQueries({ queryKey: ['dealers'] });
@@ -119,6 +121,7 @@ export default function DealerProfile({ id, initialTab = 'flota', fallback }: { 
   const pagadas = compras.filter((c) => c.estado === 'PAGADO');
   const tabs: Array<{ key: DealerProfileTab; label: string; count: number }> = [
     { key: 'flota', label: 'Flota y avisos', count: flota.length },
+    { key: 'papeles', label: 'Papeles de autos', count: papeles.length },
     { key: 'reportes', label: 'Reportes', count: reportes.length },
     { key: 'tiendita', label: 'Compras en la Tiendita', count: compras.length },
   ];
@@ -309,6 +312,30 @@ export default function DealerProfile({ id, initialTab = 'flota', fallback }: { 
                     </div>
                   ) : <Empty text={isLoading ? 'Cargando la flota…' : 'Esta automotora aún no tiene vehículos en su flota.'} />)}
 
+                {tab === 'papeles' && (papeles.length ? (
+                  <div className="table-wrap" style={{ overflowX: 'auto' }}>
+                    <table className="wide-table seller-profile-table" style={{ tableLayout: 'auto', minWidth: 640 }}>
+                      <thead><tr><th>Patente</th><th>Declaración</th><th>Subido</th><th>Certificado</th><th style={{ textAlign: 'right' }}>Padrón</th></tr></thead>
+                      <tbody>
+                        {corte(papeles).map((p) => (
+                          <tr key={p.id}>
+                            <td style={{ whiteSpace: 'nowrap' }}><strong>{p.patente}</strong>{p.vigente ? null : <div className="row-sub">Reemplazado</div>}</td>
+                            <td style={{ whiteSpace: 'normal' }}>{p.declaracion}</td>
+                            <td style={{ whiteSpace: 'nowrap' }}>{formatDate(p.subidoAt)}</td>
+                            <td style={{ whiteSpace: 'nowrap' }}>{p.certificadoFecha ? <>{p.certificadoFecha.split('-').reverse().join('-')}{p.certificadoFolio ? <div className="row-sub">Folio {p.certificadoFolio}</div> : null}</> : 'No lo subió'}</td>
+                            <td style={{ textAlign: 'right' }}>
+                              <button className="secondary-button" type="button" style={{ padding: '5px 10px', fontSize: 12 }}
+                                onClick={() => void viewDealerPaper(a.id, p.id).catch(fallo('ver', 'el padrón'))}>
+                                <UiIcon name="eye" style={{ width: 13, height: 13 }} /> Ver {p.tipo === 'application/pdf' ? 'PDF' : 'foto'}
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : <Empty text={papelesQuery.isError ? 'No se pudieron cargar los papeles.' : papelesQuery.isLoading ? 'Cargando los papeles…' : 'Esta automotora aún no sube padrones.'} />)}
+
                 {tab === 'reportes' && (reportes.length ? (
                   <div className="table-wrap">
                     <table className="wide-table seller-profile-table">
@@ -350,7 +377,7 @@ export default function DealerProfile({ id, initialTab = 'flota', fallback }: { 
                   </div>
                 ) : <Empty text="Esta automotora aún no compra en la Tiendita." />)}
 
-                <Paginas page={page} total={tab === 'flota' ? flota.length : tab === 'reportes' ? reportes.length : compras.length} onPage={setPage} />
+                <Paginas page={page} total={tab === 'flota' ? flota.length : tab === 'papeles' ? papeles.length : tab === 'reportes' ? reportes.length : compras.length} onPage={setPage} />
               </div>
             </section>
           </main>

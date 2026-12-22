@@ -128,6 +128,30 @@ export interface DealerProfileData {
   compras: CompraExtra[];
 }
 
+/** El padrón y la declaración con que respaldó un auto (`GET /sellers/dealers/{id}/papeles`). */
+export interface DealerCarPapers {
+  id: number;
+  garageVehiculoId: number;
+  patente: string;
+  tipo: string;
+  declaracion: string;
+  subidoAt: string;
+  /** Del certificado de anotaciones opcional: "YYYY-MM-DD". */
+  certificadoFecha: string | null;
+  certificadoFolio: string | null;
+  /** false si después subió otro padrón del mismo auto. */
+  vigente: boolean;
+}
+
+export async function getDealerPapers(id: number): Promise<DealerCarPapers[]> {
+  const response = await apiClient.get<DealerCarPapers[]>(`${BASE}/${id}/papeles`);
+  return Array.isArray(response.data) ? response.data : [];
+}
+
+export async function viewDealerPaper(id: number, papelesId: number) {
+  return previewDocument(`${BASE}/${id}/papeles/${papelesId}`);
+}
+
 export async function getDealerTracking(): Promise<DealerTracking[]> {
   const response = await apiClient.get<DealerTracking[]>(`${BASE}/seguimiento`);
   return Array.isArray(response.data) ? response.data : [];

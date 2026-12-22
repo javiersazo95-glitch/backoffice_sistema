@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { DealerTracking } from '@/api/dealers';
 import DealerProfile, { type DealerProfileTab } from './DealerProfile';
 
-const PESTANAS: DealerProfileTab[] = ['flota', 'reportes', 'tiendita'];
+const PESTANAS: DealerProfileTab[] = ['flota', 'papeles', 'reportes', 'tiendita'];
 
 /** La ficha de una automotora como página, igual que la de una tienda o un taller. */
 export default function FichaAutomotoraPage() {
