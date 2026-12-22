@@ -94,6 +94,16 @@ function VerifiedPill() {
   );
 }
 
+function RobberyPill() {
+  return (
+    <span className="status-pill tone-red" style={{ gap: 4 }} title="El certificado menciona un encargo por robo">
+      <UiIcon name="alert" style={{ width: 12, height: 12 }} /> Encargo por robo
+    </span>
+  );
+}
+
+const ROBBERY_HELP = 'El certificado menciona un encargo por robo o es anterior a uno rechazado por eso. Compruébalo en autoseguro.gob.cl antes de decidir.';
+
 /**
  * Reclamos de patente: alguien dice ser dueño de un auto que ya está en el Garage de otra cuenta. Quien lo tiene hoy
  * dispone de 48 h para responder; después el equipo revisa el certificado y decide si el auto cambia de Garage.
@@ -213,7 +223,7 @@ export default function PatenteValidationTab() {
         <p>
           <UiIcon name="info" />
           <span>
-            Alguien dice ser dueño de un auto que <strong>ya está en el Garage de otra cuenta</strong>. Quien lo tiene hoy dispone de 48 h para responder; luego revisa el certificado y decide. También llegan los <strong>certificados de dueño cuya firma no se validó sola</strong>.
+            Alguien dice ser dueño de un auto que <strong>ya está en el Garage de otra cuenta</strong>. Quien lo tiene hoy dispone de 48 h para responder; luego revisa el certificado y decide. También llegan los <strong>certificados de dueño cuya firma no se validó sola o que mencionan un encargo por robo</strong>.
           </span>
         </p>
       </div>
@@ -254,6 +264,7 @@ export default function PatenteValidationTab() {
                   meta={[
                     { label: 'La reclama', value: c.solicitante.nombre || c.solicitante.email },
                     { label: 'La tiene hoy', value: c.verificacion ? 'La misma cuenta (verifica su auto)' : `${c.actual.nombre || c.actual.email}${c.actual.verificado ? ' (verificado)' : ''}` },
+                    ...(c.certificadoEncargo ? [{ label: 'Alerta', value: 'Encargo por robo' }] : []),
                     { label: 'Respuesta', value: answerOf(c, now).label },
                     { label: 'Creado', value: formatDate(c.creadoAt) },
                   ]}
@@ -296,6 +307,7 @@ export default function PatenteValidationTab() {
                         <div style={{ display: 'grid', gap: 5, justifyItems: 'start' }}>
                           <Plate value={c.patente} />
                           <div className="ad-table-title-sub">{vehicleLabel(c)}</div>
+                          {c.certificadoEncargo && <RobberyPill />}
                         </div>
                       </td>
                       <td>
@@ -371,6 +383,11 @@ export default function PatenteValidationTab() {
 
               <div style={{ padding: 20, display: 'grid', gap: 18 }}>
                 {isMobile && <div>{statusPill(detail)}</div>}
+                {detail.certificadoEncargo && (
+                  <div role="alert" style={{ padding: '12px 14px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, color: '#991b1b', fontSize: 13, lineHeight: 1.45 }}>
+                    <strong>Encargo por robo.</strong> {ROBBERY_HELP}
+                  </div>
+                )}
                 {detail.notas && (
                   <div className="ad-appeal-banner">
                     <UiIcon name="alert" />
@@ -470,6 +487,11 @@ export default function PatenteValidationTab() {
                     ? <>El auto se queda en el Garage de <strong>{holder}</strong>.</>
                     : <>El auto pasa al Garage de <strong>{claimant}</strong> con su historial. <strong>{holder}</strong> dejará de tenerlo.</>}
                 </div>
+                {!rejecting && target.certificadoEncargo && (
+                  <div role="alert" style={{ padding: '12px 14px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, color: '#991b1b', fontSize: 12.5, lineHeight: 1.45 }}>
+                    {ROBBERY_HELP}
+                  </div>
+                )}
                 {!rejecting && target.actual.verificado && (
                   <div style={{ padding: '12px 14px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, color: '#92400e', fontSize: 12.5, lineHeight: 1.45 }}>
                     Ojo: {holder} ya es dueño verificado de este auto.

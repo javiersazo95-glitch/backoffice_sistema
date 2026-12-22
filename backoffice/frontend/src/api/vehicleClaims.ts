@@ -23,6 +23,8 @@ export interface VehicleClaim {
   certificadoFolio: string | null;
   /** Cómo salió la firma electrónica del PDF; nulo en los casos antiguos. */
   certificadoFirma: 'VALIDA' | 'PRUEBA' | 'SIN_FIRMA' | 'DESCONOCIDA' | null;
+  /** El certificado menciona un encargo por robo; ausente si el servidor aún no lo informa. */
+  certificadoEncargo?: boolean;
   /** Ya tiene el auto: solo se revisa su certificado de dueño, el auto no cambia de Garage. */
   verificacion: boolean;
   solicitante: { id: number; nombre: string; email: string };
