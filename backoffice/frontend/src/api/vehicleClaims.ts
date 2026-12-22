@@ -1,7 +1,7 @@
 import apiClient from './client';
 import { previewDocument } from './capturers';
 
-/** Reclamo de un auto que ya está en el Garage de otra cuenta (`/api/v1/sellers/vehicle-claims`). */
+/** Reclamo de un auto que ya está en el Garage de otra cuenta, o certificado de dueño que no se validó solo (`/api/v1/sellers/vehicle-claims`). */
 export type VehicleClaimStatus = 'ESPERANDO_RESPUESTA' | 'POR_REVISAR' | 'APROBADO' | 'RECHAZADO' | 'CANCELADO';
 export type VehicleClaimFilter = 'ABIERTAS' | 'RESUELTAS';
 
@@ -21,6 +21,10 @@ export interface VehicleClaim {
   certificadoFecha: string | null;
   /** Para comprobarlo en registrocivil.cl. */
   certificadoFolio: string | null;
+  /** Cómo salió la firma electrónica del PDF; nulo en los casos antiguos. */
+  certificadoFirma: 'VALIDA' | 'PRUEBA' | 'SIN_FIRMA' | 'DESCONOCIDA' | null;
+  /** Ya tiene el auto: solo se revisa su certificado de dueño, el auto no cambia de Garage. */
+  verificacion: boolean;
   solicitante: { id: number; nombre: string; email: string };
   actual: { id: number; nombre: string; email: string; verificado: boolean };
   notas: string | null;

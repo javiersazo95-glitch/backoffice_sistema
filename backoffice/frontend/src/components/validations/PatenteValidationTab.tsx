@@ -45,12 +45,20 @@ function timeLeft(value: string, now: number): string {
   return `Quedan ${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ''}`;
 }
 
+const SIGNATURE_META: Record<string, { label: string; pill: string }> = {
+  VALIDA: { label: 'Firma válida', pill: 'tone-green' },
+  SIN_FIRMA: { label: 'Sin firma electrónica', pill: 'tone-red' },
+  DESCONOCIDA: { label: 'Firma no reconocida', pill: 'tone-amber' },
+  PRUEBA: { label: 'Certificado de prueba', pill: 'tone-blue' },
+};
+
 function vehicleLabel(c: VehicleClaim): string {
   return [c.marca, c.modelo, c.anio].filter(Boolean).join(' ') || 'Auto sin datos';
 }
 
 /** Qué contestó quien tiene el auto o, si aún no contesta, cuánto le queda. */
 function answerOf(c: VehicleClaim, now: number): { label: string; pill: string } {
+  if (c.verificacion) return { label: 'No aplica', pill: 'tone-blue' };
   if (c.respuesta === 'ENTREGA') return { label: 'Entrega el auto', pill: 'tone-green' };
   if (c.respuesta === 'DISPUTA') return { label: 'Dice que es suyo', pill: 'tone-red' };
   if (c.estado === 'ESPERANDO_RESPUESTA') return { label: timeLeft(c.respondeHasta, now), pill: 'tone-blue' };
@@ -117,8 +125,10 @@ export default function PatenteValidationTab() {
     mutationFn: ({ id, action, notas }: { id: number; action: Decision; notas: string }) => (
       action === 'aprobar' ? api.approveVehicleClaim(id) : api.rejectVehicleClaim(id, notas)
     ),
-    onSuccess: (_, { action }) => {
-      showToast(action === 'aprobar' ? '✓ Reclamo aprobado: el auto cambió de Garage.' : 'Reclamo rechazado: el auto sigue donde estaba.');
+    onSuccess: (result, { action }) => {
+      showToast(result.verificacion
+        ? (action === 'aprobar' ? '✓ Dueño verificado.' : 'Verificación rechazada.')
+        : action === 'aprobar' ? '✓ Reclamo aprobado: el auto cambió de Garage.' : 'Reclamo rechazado: el auto sigue donde estaba.');
       setDecision(null);
       setDetailId(null);
       setNotes('');
@@ -203,7 +213,7 @@ export default function PatenteValidationTab() {
         <p>
           <UiIcon name="info" />
           <span>
-            Alguien dice ser dueño de un auto que <strong>ya está en el Garage de otra cuenta</strong>. Quien lo tiene hoy dispone de 48 h para responder; luego revisa el certificado y decide.
+            Alguien dice ser dueño de un auto que <strong>ya está en el Garage de otra cuenta</strong>. Quien lo tiene hoy dispone de 48 h para responder; luego revisa el certificado y decide. También llegan los <strong>certificados de dueño cuya firma no se validó sola</strong>.
           </span>
         </p>
       </div>
@@ -243,7 +253,7 @@ export default function PatenteValidationTab() {
                   tone={c.estado === 'POR_REVISAR' ? 'warning' : 'default'}
                   meta={[
                     { label: 'La reclama', value: c.solicitante.nombre || c.solicitante.email },
-                    { label: 'La tiene hoy', value: `${c.actual.nombre || c.actual.email}${c.actual.verificado ? ' (verificado)' : ''}` },
+                    { label: 'La tiene hoy', value: c.verificacion ? 'La misma cuenta (verifica su auto)' : `${c.actual.nombre || c.actual.email}${c.actual.verificado ? ' (verificado)' : ''}` },
                     { label: 'Respuesta', value: answerOf(c, now).label },
                     { label: 'Creado', value: formatDate(c.creadoAt) },
                   ]}
@@ -293,8 +303,8 @@ export default function PatenteValidationTab() {
                         <div style={{ fontSize: 11.5, color: '#64748b' }}>{c.solicitante.email}</div>
                       </td>
                       <td>
-                        <div style={{ fontSize: 12.5, fontWeight: 600, color: '#1e293b' }}>{c.actual.nombre || '—'}</div>
-                        <div style={{ fontSize: 11.5, color: '#64748b' }}>{c.actual.email}</div>
+                        <div style={{ fontSize: 12.5, fontWeight: 600, color: '#1e293b' }}>{c.verificacion ? 'La misma cuenta' : c.actual.nombre || '—'}</div>
+                        <div style={{ fontSize: 11.5, color: '#64748b' }}>{c.verificacion ? 'Verifica que es suyo' : c.actual.email}</div>
                         {c.actual.verificado && <div style={{ marginTop: 4 }}><VerifiedPill /></div>}
                       </td>
                       <td style={{ textAlign: 'center' }}>{answerPill(c)}</td>
@@ -341,6 +351,7 @@ export default function PatenteValidationTab() {
       {detail && !decision && (() => {
         const open = detail.estado === 'POR_REVISAR' || detail.estado === 'ESPERANDO_RESPUESTA';
         const blocked = detail.estado !== 'POR_REVISAR';
+        const signature = detail.certificadoFirma ? SIGNATURE_META[detail.certificadoFirma] : undefined;
         return (
           <div className="modal-backdrop" onClick={() => setDetailId(null)}>
             <div className="modal-panel" role="dialog" aria-modal="true" aria-label={`Reclamo de la patente ${detail.patente}`} style={{ width: 'min(720px, 96%)', maxHeight: 'min(90vh, 900px)' }} onClick={(e) => e.stopPropagation()}>
@@ -349,7 +360,7 @@ export default function PatenteValidationTab() {
                   <Plate value={detail.patente} large={!isMobile} />
                   <div className="modal-title-block">
                     <h2>{vehicleLabel(detail)}</h2>
-                    <p>Reclamo #{detail.id} &bull; {formatDate(detail.creadoAt, true)}</p>
+                    <p>{detail.verificacion ? 'Verificación de dueño' : 'Reclamo'} #{detail.id} &bull; {formatDate(detail.creadoAt, true)}</p>
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -372,23 +383,23 @@ export default function PatenteValidationTab() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
                   <div className="ad-modal-detail-card">
-                    <h4><UiIcon name="user" /> La reclama</h4>
+                    <h4><UiIcon name="user" /> {detail.verificacion ? 'Pide verificar su auto' : 'La reclama'}</h4>
                     <dl className="ad-modal-detail-list">
                       <div className="ad-modal-detail-row"><dt>Nombre:</dt><dd>{detail.solicitante.nombre || '—'}</dd></div>
                       <div className="ad-modal-detail-row"><dt>Correo:</dt><dd style={{ overflowWrap: 'anywhere' }}>{detail.solicitante.email}</dd></div>
                     </dl>
                   </div>
-                  <div className="ad-modal-detail-card">
+                  {!detail.verificacion && <div className="ad-modal-detail-card">
                     <h4><UiIcon name="home" /> La tiene hoy en su Garage</h4>
                     <dl className="ad-modal-detail-list">
                       <div className="ad-modal-detail-row"><dt>Nombre:</dt><dd>{detail.actual.nombre || '—'}</dd></div>
                       <div className="ad-modal-detail-row"><dt>Correo:</dt><dd style={{ overflowWrap: 'anywhere' }}>{detail.actual.email}</dd></div>
                       <div className="ad-modal-detail-row"><dt>Propiedad:</dt><dd>{detail.actual.verificado ? <VerifiedPill /> : 'Sin verificar'}</dd></div>
                     </dl>
-                  </div>
+                  </div>}
                 </div>
 
-                <div className="ad-modal-detail-card">
+                {!detail.verificacion && <div className="ad-modal-detail-card">
                   <h4><UiIcon name="message" /> Respuesta de quien la tiene</h4>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 12.5, color: '#64748b' }}>
                     {answerPill(detail)}
@@ -397,13 +408,14 @@ export default function PatenteValidationTab() {
                   {detail.respuestaDetalle && (
                     <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: 1.45, color: '#334155', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{detail.respuestaDetalle}</p>
                   )}
-                </div>
+                </div>}
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', padding: 12, borderRadius: 9, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: 12.5 }}>
                   <div>
                     <strong style={{ display: 'block', color: '#334155' }}>Certificado del auto</strong>
                     <span style={{ color: '#64748b' }}>Fecha: {formatDate(detail.certificadoFecha)}{detail.certificadoFolio ? ` · Folio ${detail.certificadoFolio}` : ''}</span>
                     <span style={{ display: 'block', color: '#64748b' }}>Antes de aprobar, comprueba el folio en registrocivil.cl.</span>
+                    {signature && <div style={{ marginTop: 6 }}><span className={`status-pill ${signature.pill}`}>{signature.label}</span></div>}
                   </div>
                   <button className="secondary-button" type="button" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => void openCertificate(detail)}>
                     <UiIcon name="eye" style={{ width: 13, height: 13 }} /> Ver certificado
@@ -444,7 +456,7 @@ export default function PatenteValidationTab() {
             <div className="modal-panel" role="dialog" aria-modal="true" aria-label={rejecting ? 'Rechazar reclamo' : 'Aprobar reclamo'} style={{ width: 'min(560px, 95%)' }} onClick={(e) => e.stopPropagation()}>
               <div className="modal-header">
                 <div className="modal-title-block">
-                  <h2 style={{ color: rejecting ? '#b91c1c' : '#15803d' }}>{rejecting ? 'Rechazar reclamo' : 'Aprobar reclamo'}</h2>
+                  <h2 style={{ color: rejecting ? '#b91c1c' : '#15803d' }}>{target.verificacion ? (rejecting ? 'Rechazar verificación' : 'Aprobar verificación') : rejecting ? 'Rechazar reclamo' : 'Aprobar reclamo'}</h2>
                   <p>{target.patente} &bull; {vehicleLabel(target)}</p>
                 </div>
                 <button className="icon-button" type="button" onClick={closeDecision} disabled={mutation.isPending} aria-label="Cerrar"><UiIcon name="close" /></button>
@@ -452,7 +464,9 @@ export default function PatenteValidationTab() {
 
               <div style={{ padding: 20, display: 'grid', gap: 16 }}>
                 <div style={{ padding: '12px 14px', background: rejecting ? '#fef2f2' : '#f0fdf4', border: `1px solid ${rejecting ? '#fee2e2' : '#bbf7d0'}`, borderRadius: 8, color: rejecting ? '#991b1b' : '#166534', fontSize: 13, lineHeight: 1.45 }}>
-                  {rejecting
+                  {target.verificacion
+                    ? (rejecting ? <><strong>{claimant}</strong> no quedará como dueño verificado.</> : <><strong>{claimant}</strong> quedará como dueño verificado y podrá vender o traspasar el auto.</>)
+                    : rejecting
                     ? <>El auto se queda en el Garage de <strong>{holder}</strong>.</>
                     : <>El auto pasa al Garage de <strong>{claimant}</strong> con su historial. <strong>{holder}</strong> dejará de tenerlo.</>}
                 </div>
