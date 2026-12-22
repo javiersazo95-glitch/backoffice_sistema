@@ -5412,6 +5412,19 @@ tr.is-active {
   max-width: 130px;
 }
 
+.validation-request-footer > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.validation-request-footer > span svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
 .validation-request-footer strong {
   color: #0868ee;
   font-size: 14px;

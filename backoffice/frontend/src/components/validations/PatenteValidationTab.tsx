@@ -402,7 +402,8 @@ export default function PatenteValidationTab() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', padding: 12, borderRadius: 9, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: 12.5 }}>
                   <div>
                     <strong style={{ display: 'block', color: '#334155' }}>Certificado del auto</strong>
-                    <span style={{ color: '#64748b' }}>Fecha: {formatDate(detail.certificadoFecha)}</span>
+                    <span style={{ color: '#64748b' }}>Fecha: {formatDate(detail.certificadoFecha)}{detail.certificadoFolio ? ` · Folio ${detail.certificadoFolio}` : ''}</span>
+                    <span style={{ display: 'block', color: '#64748b' }}>Antes de aprobar, comprueba el folio en registrocivil.cl.</span>
                   </div>
                   <button className="secondary-button" type="button" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => void openCertificate(detail)}>
                     <UiIcon name="eye" style={{ width: 13, height: 13 }} /> Ver certificado

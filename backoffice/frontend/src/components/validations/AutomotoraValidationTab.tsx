@@ -151,6 +151,7 @@ export default function AutomotoraValidationTab() {
       setDecision({ target, action });
       setNotes('');
     } else {
+      if (action === 'aprobar' && !window.confirm(`¿Aprobar a ${target.nombreFantasia}? Podrá publicar sus vehículos desde ahora.`)) return;
       mutation.mutate({ id: target.id, action });
     }
   };

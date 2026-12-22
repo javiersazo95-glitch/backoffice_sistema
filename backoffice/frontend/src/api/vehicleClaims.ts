@@ -19,6 +19,8 @@ export interface VehicleClaim {
   respuestaDetalle: string | null;
   respondidaAt: string | null;
   certificadoFecha: string | null;
+  /** Para comprobarlo en registrocivil.cl. */
+  certificadoFolio: string | null;
   solicitante: { id: number; nombre: string; email: string };
   actual: { id: number; nombre: string; email: string; verificado: boolean };
   notas: string | null;

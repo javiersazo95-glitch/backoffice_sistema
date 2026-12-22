@@ -257,7 +257,7 @@ export default function ServiceValidationTab() {
                         </button>
                         {editable && (
                           <>
-                            <button type="button" className="mb-action mb-action--success" disabled={mutation.isPending} onClick={() => mutation.mutate({ id: s.id, action: 'approve' })}>
+                            <button type="button" className="mb-action mb-action--success" disabled={mutation.isPending} onClick={() => { if (window.confirm(`¿Aprobar a ${s.nombreNegocio}? Podrá recibir citas desde ahora.`)) mutation.mutate({ id: s.id, action: 'approve' }); }}>
                               <UiIcon name="check" />
                               Aprobar
                             </button>
@@ -348,7 +348,7 @@ export default function ServiceValidationTab() {
                         <button className="action-button issue" type="button" onClick={() => setDetail(s)} title="Ver expediente completo"><UiIcon name="eye" /></button>
                         {editable && (
                           <>
-                            <button className="action-button success" type="button" disabled={mutation.isPending} onClick={() => mutation.mutate({ id: s.id, action: 'approve' })} title="Aprobar acreditación"><UiIcon name="check" /></button>
+                            <button className="action-button success" type="button" disabled={mutation.isPending} onClick={() => { if (window.confirm(`¿Aprobar a ${s.nombreNegocio}? Podrá recibir citas desde ahora.`)) mutation.mutate({ id: s.id, action: 'approve' }); }} title="Aprobar acreditación"><UiIcon name="check" /></button>
                             <button className="action-button warning" type="button" disabled={mutation.isPending} onClick={() => openDecision(s, 'request-correction')} title="Solicitar corrección"><UiIcon name="refresh" /></button>
                             <button className="action-button delete" type="button" disabled={mutation.isPending} onClick={() => openDecision(s, 'reject')} title="Rechazar expediente"><UiIcon name="shieldX" /></button>
                           </>
