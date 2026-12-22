@@ -3,7 +3,7 @@ import MetricCard from '@/components/shared/MetricCard';
 import UiIcon from '@/components/shared/UiIcon';
 import FounderSellerName from '@/components/shared/FounderSellerName';
 import { formatDate, formatMonthName, formatMoney } from '../utils';
-import { etiquetaIngreso } from '../cash';
+import { etiquetaIngreso, rotuloVendedor } from '../cash';
 import { RecordCard, RecordList, EmptyState } from '@/components/mobile';
 import { GananciaRecargaValue, SettlementMonto, SelectionHeader, TablePager } from './compartido';
 import { useFinanzas } from './FinanzasContext';
@@ -168,7 +168,7 @@ export default function CajaGastosAdmin() {
         { label: 'Venta total', value: formatMoney(entry.totalSale) },
         { label: 'Comisión / Retención', value: entry.commissionOrDeduction },
         { label: 'Comprador', value: entry.buyer },
-        { label: entry.type === 'pedido' ? 'Vendedor' : entry.type === 'plan' ? 'Tienda' : 'Pack', value: entry.type === 'pedido' ? <FounderSellerName name={entry.sellerOrPack} founder={entry.sellerFounder} /> : entry.sellerOrPack },
+        { label: rotuloVendedor(entry), value: entry.type === 'pedido' ? <FounderSellerName name={entry.sellerOrPack} founder={entry.sellerFounder} /> : entry.sellerOrPack },
       ]}
       actions={(
         <>
@@ -225,7 +225,7 @@ export default function CajaGastosAdmin() {
                       ) : (
                         <div>
                           <strong>{entry.concept}</strong>
-                          <div><small style={{ color: 'var(--muted, #64748b)' }}>{entry.type === 'plan' ? 'Tienda' : 'Pack'}: {entry.sellerOrPack}</small></div>
+                          <div><small style={{ color: 'var(--muted, #64748b)' }}>{rotuloVendedor(entry)}: {entry.sellerOrPack}</small></div>
                         </div>
                       )}
                     </td>

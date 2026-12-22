@@ -3,7 +3,7 @@ import UiIcon from '@/components/shared/UiIcon';
 import FounderSellerName from '@/components/shared/FounderSellerName';
 import { PARTNERS } from '../constants';
 import { formatDate, formatMonthName, formatMoney } from '../utils';
-import { etiquetaIngreso } from '../cash';
+import { etiquetaIngreso, rotuloVendedor } from '../cash';
 import { RecordCard, RecordList, EmptyState } from '@/components/mobile';
 import { GananciaRecargaValue, SettlementMonto, TablePager } from './compartido';
 import { useFinanzas } from './FinanzasContext';
@@ -150,7 +150,7 @@ export default function RetirosSociosAdmin() {
         { label: 'Comisión / Descuento', value: entry.commissionLabel },
         { label: 'Comisión pasarela', value: formatMoney(entry.gatewayFee) },
         { label: 'IVA', value: formatMoney(entry.iva) },
-        { label: entry.type === 'pedido' ? 'Vendedor' : entry.type === 'plan' ? 'Tienda' : 'Pack', value: entry.type === 'pedido' ? <FounderSellerName name={entry.sellerOrPack} founder={entry.sellerFounder} /> : entry.sellerOrPack },
+        { label: rotuloVendedor(entry), value: entry.type === 'pedido' ? <FounderSellerName name={entry.sellerOrPack} founder={entry.sellerFounder} /> : entry.sellerOrPack },
       ]}
       actions={(
         <>
@@ -202,7 +202,7 @@ export default function RetirosSociosAdmin() {
                       ) : (
                         <div>
                           <strong>{entry.concept}</strong>
-                          <div><small style={{ color: 'var(--muted, #64748b)' }}>{entry.type === 'plan' ? 'Tienda' : 'Pack'}: {entry.sellerOrPack}</small></div>
+                          <div><small style={{ color: 'var(--muted, #64748b)' }}>{rotuloVendedor(entry)}: {entry.sellerOrPack}</small></div>
                         </div>
                       )}
                     </td>

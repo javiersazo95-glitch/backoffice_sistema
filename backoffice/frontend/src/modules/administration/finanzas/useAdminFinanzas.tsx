@@ -16,7 +16,7 @@ import { useDesglose } from '../desglose/DesgloseModal';
 import { desgloseGrupo } from '../desglose/desglose';
 import { useAuth } from '@/context/AuthContext';
 import { Role } from '@/types/auth';
-import { buildCashEntries, etiquetaConceptoPlan, summarizeCash } from '../cash';
+import { buildCashEntries, conceptoDelPlan, pagadorDelPlan, summarizeCash } from '../cash';
 import { buildAdminInsights } from '../admin.insights';
 import { getBoletasPendientes } from '@/api/pedidosCuenta';
 import { SelectableView, PageView, PartnerTab, CajaExpenseTab, CajaSourceFilter, PedidosTab, pedidosTabDe, PaginationState, LiquidationSellerGroup, ExpenseDraft, OrderDraft, DocumentDraft, todayChile, RegisteredDocumentPreview, PaidDocumentPreview, isIssuedDocumentComplete, getOrderCriticality, WithdrawalDraft, SocioBancoDraft, paginationDefaults, emptyExpenseDraft, getPage, selectMetricRows, getLiquidationPeriod, getPaymentPeriod } from './compartido';
@@ -534,8 +534,8 @@ export function useAdminFinanzas() {
       id: plan.codigo,
       type: 'plan',
       date: plan.fecha,
-      concept: `${etiquetaConceptoPlan(plan.concepto)} del plan${plan.perfil === 'TALLER' ? ' de taller' : ''}`,
-      sellerOrPack: plan.tienda ?? (plan.perfil === 'TALLER' ? 'Taller' : 'Tienda'),
+      concept: conceptoDelPlan(plan),
+      sellerOrPack: pagadorDelPlan(plan),
       sellerFounder: false,
       commissionLabel: `IVA de la venta (-${formatMoney(plan.ivaVenta)}) · Flow sin IVA (-${formatMoney(plan.comisionPasarela - plan.ivaPasarela)})${plan.costoFlowPendiente ? ' · costo de Flow por confirmar' : ''}`,
       gatewayFee: plan.comisionPasarela,
@@ -1484,7 +1484,7 @@ export function useAdminFinanzas() {
     const rows = [
       ['Tipo', 'Código', 'Fecha', 'Concepto', 'Comprador', 'Vendedor / Pack', 'Venta Total', 'Comisión / Retención', 'Ganancia Neta RepuesTop', 'Aporte Caja 70% (Sueldos y Operación)'],
       ...filteredCajaEntries.map((entry) => [
-        entry.type === 'pedido' ? 'Pedido Repuesto' : entry.type === 'plan' ? 'Plan de tienda' : 'Monedas (activación de agenda)',
+        entry.type === 'pedido' ? 'Pedido Repuesto' : entry.type === 'plan' ? 'Plan' : 'Monedas (activación de agenda)',
         entry.id,
         formatDateTimeLocal(entry.date),
         entry.concept,

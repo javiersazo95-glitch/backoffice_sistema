@@ -86,9 +86,9 @@ export function buildCashEntries(
       id: plan.codigo,
       type: 'plan',
       date: plan.fecha,
-      concept: `${etiquetaConceptoPlan(plan.concepto)} del plan${plan.perfil === 'TALLER' ? ' de taller' : ''}`,
-      buyer: plan.tienda ?? (plan.perfil === 'TALLER' ? 'Taller' : 'Tienda'),
-      sellerOrPack: plan.tienda ?? (plan.perfil === 'TALLER' ? 'Taller' : 'Tienda'),
+      concept: conceptoDelPlan(plan),
+      buyer: pagadorDelPlan(plan),
+      sellerOrPack: pagadorDelPlan(plan),
       sellerFounder: false,
       totalSale: plan.montoPagado,
       commissionOrDeduction: `IVA de la venta (-${formatMoney(plan.ivaVenta)}) · Flow sin IVA (-${formatMoney(plan.comisionPasarela - plan.ivaPasarela)})${plan.costoFlowPendiente ? ' · costo de Flow por confirmar' : ''}`,
@@ -102,8 +102,26 @@ export function buildCashEntries(
 }
 
 /** Nombre de lo que se cobró en un plan, para las listas de Caja y socios. */
-export function etiquetaConceptoPlan(concepto: 'IMPLEMENTACION' | 'INSCRIPCION' | 'MENSUALIDAD'): string {
-  return concepto === 'IMPLEMENTACION' ? 'Implementación' : concepto === 'INSCRIPCION' ? 'Inscripción' : 'Mensualidad';
+const CONCEPTO_PLAN: Record<IngresoPlan['concepto'], string> = {
+  IMPLEMENTACION: 'Implementación', INSCRIPCION: 'Inscripción', MENSUALIDAD: 'Mensualidad',
+  ACTIVACION: 'Contratación', RENOVACION: 'Renovación', DIFERENCIA: 'Diferencia por cambio',
+};
+const DEL_PERFIL = { TIENDA: '', TALLER: ' de taller', GARAGE: ' del Garage' } as const;
+const QUIEN_PAGA = { TIENDA: 'Tienda', TALLER: 'Taller', GARAGE: 'Persona' } as const;
+
+/** «Mensualidad del plan de taller», «Renovación del plan del Garage». */
+export function conceptoDelPlan(plan: Pick<IngresoPlan, 'concepto' | 'perfil'>): string {
+  return `${CONCEPTO_PLAN[plan.concepto] ?? 'Cobro'} del plan${DEL_PERFIL[plan.perfil ?? 'TIENDA']}`;
+}
+
+/** Quién pagó el plan: su nombre o, si no llegó, qué es. */
+export function pagadorDelPlan(plan: Pick<IngresoPlan, 'tienda' | 'perfil'>): string {
+  return plan.tienda ?? QUIEN_PAGA[plan.perfil ?? 'TIENDA'];
+}
+
+/** Rótulo de la columna del vendedor en Caja y socios. */
+export function rotuloVendedor(entry: { type: 'pedido' | 'publicidad' | 'plan'; originalPlan?: IngresoPlan }): string {
+  return entry.type === 'pedido' ? 'Vendedor' : entry.type === 'plan' ? QUIEN_PAGA[entry.originalPlan?.perfil ?? 'TIENDA'] : 'Pack';
 }
 
 /** Rótulo del origen de un ingreso en las listas de Caja y socios. */

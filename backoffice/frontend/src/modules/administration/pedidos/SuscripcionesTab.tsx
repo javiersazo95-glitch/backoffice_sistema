@@ -22,15 +22,18 @@ const ESTADO: Record<Suscripcion['estado'], [string, string]> = {
 const fecha = (valor: string | null) => (valor ? formatDate(valor) : '—');
 const pesos = (valor: number | null) => (valor == null ? '—' : formatMoney(valor));
 
+const QUIEN: Record<Suscripcion['perfil'], string> = { TIENDA: 'Tienda', TALLER: 'Taller', GARAGE: 'Garage' };
+const contar = (lista: Suscripcion[], perfil: Suscripcion['perfil']) => lista.filter((s) => s.perfil === perfil).length;
+
 /**
- * Tab «Suscripciones» de Pedidos: cada tienda y taller con plan, lo que paga y lo que lleva pagado. Las acciones
+ * Tab «Suscripciones» de Pedidos: cada tienda, taller y persona con plan, lo que paga y lo que lleva pagado. Las acciones
  * (plazo, meses extra) siguen en la ficha de cada uno; aquí se sigue el negocio y lo que falta facturar.
  */
 export default function SuscripcionesTab({ onBoletas }: { onBoletas: () => void }) {
   const isMobile = useIsMobile();
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['admin-suscripciones'], queryFn: getSuscripciones });
   const [query, setQuery] = useState('');
-  const [perfil, setPerfil] = useState<'todos' | 'TIENDA' | 'TALLER'>('todos');
+  const [perfil, setPerfil] = useState<'todos' | Suscripcion['perfil']>('todos');
   const [estado, setEstado] = useState<'vigentes' | 'todas' | Suscripcion['estado']>('vigentes');
 
   const filas = useMemo(() => {
@@ -48,7 +51,7 @@ export default function SuscripcionesTab({ onBoletas }: { onBoletas: () => void 
     const vigentes = todas.filter((s) => s.estado === 'ACTIVA' || s.estado === 'PRUEBA' || s.estado === 'IMPAGA');
     return {
       vigentes: vigentes.length,
-      tiendas: vigentes.filter((s) => s.perfil === 'TIENDA').length,
+      porPerfil: `${contar(vigentes, 'TIENDA')} tiendas · ${contar(vigentes, 'TALLER')} talleres · ${contar(vigentes, 'GARAGE')} Garage`,
       // Lo que entra al mes con las que ya pagan mensualidad.
       mensual: todas.filter((s) => s.estado === 'ACTIVA').reduce((suma, s) => suma + (s.mensualidad ?? 0), 0),
       enPrueba: todas.filter((s) => s.estado === 'PRUEBA').length,
@@ -77,7 +80,7 @@ export default function SuscripcionesTab({ onBoletas }: { onBoletas: () => void 
     <>
       <div className="metric-grid compact">
         <MetricCard label="Suscripciones vigentes" value={metricas.vigentes} tone="blue" iconName="users"
-          description={`${metricas.tiendas} ${metricas.tiendas === 1 ? 'tienda' : 'tiendas'} · ${metricas.vigentes - metricas.tiendas} ${metricas.vigentes - metricas.tiendas === 1 ? 'taller' : 'talleres'}`} />
+          description={metricas.porPerfil} />
         <MetricCard label="Mensualidad al mes" value={formatMoney(metricas.mensual)} tone="green" iconName="wallet"
           description={`${metricas.enPrueba} en periodo sin mensualidad · ${metricas.conDeuda} con deuda`} />
         <MetricCard label="Total pagado" value={formatMoney(metricas.pagado)} tone="violet" iconName="receipt"
@@ -88,12 +91,13 @@ export default function SuscripcionesTab({ onBoletas }: { onBoletas: () => void 
 
       <section className="table-shell">
         <div className="table-toolbar">
-          <input className="input" type="search" placeholder="Buscar por tienda, taller, correo o plan..." value={query}
+          <input className="input" type="search" placeholder="Buscar por nombre, correo o plan..." value={query}
             onChange={(e) => setQuery(e.target.value)} />
           <select className="select" value={perfil} onChange={(e) => setPerfil(e.target.value as typeof perfil)} aria-label="Perfil">
-            <option value="todos">Tiendas y talleres</option>
+            <option value="todos">Todos los perfiles</option>
             <option value="TIENDA">Solo tiendas</option>
             <option value="TALLER">Solo talleres</option>
+            <option value="GARAGE">Solo Garage</option>
           </select>
           <select className="select" value={estado} onChange={(e) => setEstado(e.target.value as typeof estado)} aria-label="Estado">
             <option value="vigentes">Vigentes</option>
@@ -106,7 +110,7 @@ export default function SuscripcionesTab({ onBoletas }: { onBoletas: () => void 
             empty={<EmptyState icon="users" title="Sin suscripciones" description="No hay suscripciones con estos filtros." />}>
             {filas.map((s) => (
               <RecordCard key={`${s.perfil}-${s.id}`} title={s.nombre ?? 'Sin nombre'}
-                subtitle={`${s.perfil === 'TIENDA' ? 'Tienda' : 'Taller'} · ${s.planNombre ?? 'Sin plan'}`}
+                subtitle={`${QUIEN[s.perfil]} · ${s.planNombre ?? 'Sin plan'}`}
                 badge={<>{estadoPill(s)}{facturaPill(s)}</>} tone={s.estado === 'IMPAGA' ? 'danger' : s.porFacturar ? 'warning' : 'default'}
                 meta={[
                   { label: 'Mensualidad', value: pesos(s.mensualidad) },
@@ -132,7 +136,7 @@ export default function SuscripcionesTab({ onBoletas }: { onBoletas: () => void 
                 <tr key={`${s.perfil}-${s.id}`}>
                   <td>
                     <strong>{s.nombre ?? 'Sin nombre'}</strong>
-                    <small style={{ display: 'block', color: '#64748b' }}>{s.perfil === 'TIENDA' ? 'Tienda' : 'Taller'} · {s.email ?? 'sin correo'}</small>
+                    <small style={{ display: 'block', color: '#64748b' }}>{QUIEN[s.perfil]} · {s.email ?? 'sin correo'}</small>
                   </td>
                   <td>
                     {s.planNombre ?? '—'}
