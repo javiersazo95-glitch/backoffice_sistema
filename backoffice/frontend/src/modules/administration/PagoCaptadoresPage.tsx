@@ -13,6 +13,7 @@ import { downloadFile } from './utils';
 import { BCI_NOMINA_MIME_TYPE } from './constants';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RecordCard, RecordList, EmptyState } from '@/components/mobile';
+import { CabezaVista } from '@/components/vista';
 
 type Tab = 'gestion' | 'historial' | 'rechazados';
 
@@ -146,29 +147,14 @@ export default function PagoCaptadoresPage() {
 
   return (
     <section className="admin-finance-page pago-proveedores-page">
-      <header className="page-header">
-        <div>
-          <span className="section-eyebrow">Administración contable</span>
-          <h1>Pago a captadores</h1>
-          <p>Gestiona los retiros solicitados por captadores y sus boletas de honorarios.</p>
-        </div>
-        <div className="header-actions">
+      <CabezaVista vista="admin-captadores" titulo="Pago a captadores" bajada="Gestiona los retiros solicitados por captadores y sus boletas de honorarios." icono="users" accion={<>
           {activeTab === 'gestion' ? (
             <button
-              className="primary-button"
+              className="bo-boton is-verde"
               type="button"
               onClick={() => setIsProcesarModalOpen(true)}
               disabled={pending.length === 0 || isSubmitting}
-              style={{
-                background: 'linear-gradient(135deg, #2e7d32 0%, #4caf50 100%)',
-                borderColor: '#2e7d32',
-                color: '#fff',
-                fontWeight: 'bold',
-                boxShadow: '0 4px 10px rgba(46, 125, 50, 0.2)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
+              
               title="Procesar todas las solicitudes de retiro pendientes en una sola ronda de pago"
             >
               <UiIcon name="check" /> Procesar pago
@@ -178,8 +164,7 @@ export default function PagoCaptadoresPage() {
               <UiIcon name="refresh" /> Actualizar
             </button>
           )}
-        </div>
-      </header>
+        </>} />
       {withdrawalsQuery.isError && <QueryErrorNotice error={withdrawalsQuery.error} what="los retiros de captadores" onRetry={withdrawalsQuery.refetch} />}
       {paymentConfigQuery.isError && <QueryErrorNotice error={paymentConfigQuery.error} what="la configuración de pagos" onRetry={paymentConfigQuery.refetch} />}
 

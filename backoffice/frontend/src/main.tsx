@@ -11,6 +11,11 @@ import MobileTableLabeler from '@/components/mobile/MobileTableLabeler';
 import App from '@/App';
 import '@/styles/styles.css';
 import '@/styles/mobile.css';
+import '@/styles/bo/tokens.css';
+import '@/styles/bo/vista.css';
+import '@/styles/bo/shell.css';
+import '@/styles/bo/legacy.css';
+import '@/styles/bo/selector.css';
 
 /**
  * Un fallo de carga se anuncia una vez, aunque fallen varias consultas a la vez (al abrir una

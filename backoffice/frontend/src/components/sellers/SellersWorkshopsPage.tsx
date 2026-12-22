@@ -1,19 +1,34 @@
 import { useSearchParams } from 'react-router-dom';
 import UiIcon from '@/components/shared/UiIcon';
+import { useAlertaReels } from '@/hooks/useAlertaReels';
 import WorkshopsPage from '@/components/workshops/WorkshopsPage';
-import WorkshopReferralsTab from '@/components/workshops/WorkshopReferralsTab';
+import DealersPage from '@/components/dealers/DealersPage';
+import ReelRequestsPage from '@/components/reels/ReelRequestsPage';
 import SellersPage from './SellersPage';
 
-type Tab = 'vendedores' | 'talleres' | 'referidos';
+type Tab = 'vendedores' | 'talleres' | 'automotoras' | 'reels';
+
+const TABS: Array<{ key: Tab; label: string; icon: string }> = [
+  { key: 'vendedores', label: 'Vendedores', icon: 'store' },
+  { key: 'talleres', label: 'Talleres', icon: 'settings' },
+  { key: 'automotoras', label: 'Automotoras', icon: 'building' },
+  { key: 'reels', label: 'Peticiones de reel', icon: 'video' },
+];
+
+/** El enlace antiguo ?tab=referidos lleva a Talleres: los referidos ahora están en la ficha de cada taller. */
+function tabDe(valor: string | null): Tab {
+  if (valor === 'referidos') return 'talleres';
+  return TABS.some((t) => t.key === valor) ? (valor as Tab) : 'vendedores';
+}
 
 /**
- * Menú "Vendedores y talleres" de Gestión de Confianza: la pestaña de vendedores de siempre, la de talleres y la de referidos
- * (seguimiento de la captación de compradores por los talleres).
+ * Menú "Vendedores y talleres" de Gestión de Confianza: vendedores, talleres y automotoras con el mismo seguimiento, y las
+ * peticiones de reel que los perfiles pagaron en la Tiendita.
  */
 export default function SellersWorkshopsPage() {
   const [params, setParams] = useSearchParams();
-  const requested = params.get('tab');
-  const tab: Tab = requested === 'talleres' || requested === 'referidos' ? requested : 'vendedores';
+  const tab = tabDe(params.get('tab'));
+  const { nuevas } = useAlertaReels();
 
   const select = (next: Tab) => {
     const nextParams = new URLSearchParams(params);
@@ -25,20 +40,23 @@ export default function SellersWorkshopsPage() {
   return (
     <>
       <nav className="module-tabs" aria-label="Vendedores y talleres">
-        <button type="button" className={tab === 'vendedores' ? 'active' : ''} onClick={() => select('vendedores')} aria-pressed={tab === 'vendedores'}>
-          <UiIcon name="store" />
-          Vendedores
-        </button>
-        <button type="button" className={tab === 'talleres' ? 'active' : ''} onClick={() => select('talleres')} aria-pressed={tab === 'talleres'}>
-          <UiIcon name="settings" />
-          Talleres
-        </button>
-        <button type="button" className={tab === 'referidos' ? 'active' : ''} onClick={() => select('referidos')} aria-pressed={tab === 'referidos'}>
-          <UiIcon name="users" />
-          Referidos
-        </button>
+        {TABS.map((t) => {
+          const alerta = t.key === 'reels' && nuevas > 0;
+          return (
+            <button key={t.key} type="button" className={`${tab === t.key ? 'active' : ''}${alerta ? ' module-tab--alerta' : ''}`.trim()}
+              onClick={() => select(t.key)} aria-pressed={tab === t.key}>
+              <UiIcon name={t.icon} />
+              {t.label}
+              {alerta && (
+                <span className="module-tab-count unread" aria-label={`${nuevas} ${nuevas === 1 ? 'nueva' : 'nuevas'}`}>
+                  {nuevas} {nuevas === 1 ? 'nueva' : 'nuevas'}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </nav>
-      {tab === 'referidos' ? <WorkshopReferralsTab /> : tab === 'talleres' ? <WorkshopsPage /> : <SellersPage />}
+      {tab === 'reels' ? <ReelRequestsPage /> : tab === 'automotoras' ? <DealersPage /> : tab === 'talleres' ? <WorkshopsPage /> : <SellersPage />}
     </>
   );
 }

@@ -149,8 +149,7 @@ export default function SoporteCargaInventarioView() {
   const intro = (
     <div className="carga-chat-intro">
       <div>
-        <h2>Soporte carga de inventario</h2>
-        <p>Vendedores que piden ayuda para cargar su inventario. Solo el vendedor puede cerrar la conversación; se cierra sola si no responde en 24 horas.</p>
+        <p>Solo el vendedor puede cerrar la conversación; se cierra sola si no responde en 24 horas.</p>
       </div>
       {resumen ? (
         <div className="carga-chat-intro-kpis">

@@ -1,3 +1,5 @@
+import { CabezaVista, TuDia } from '@/components/vista';
+import type { PasoDelDia } from '@/components/vista';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -9,7 +11,6 @@ import * as sellersApi from '@/api/sellers';
 import { useDashboardSummary } from '@/hooks/useDashboard';
 import Badge from '@/components/shared/Badge';
 import AreaHomeShortcut from '@/components/shared/AreaHomeShortcut';
-import UiIcon from '@/components/shared/UiIcon';
 import QueryErrorNotice from '@/components/shared/QueryErrorNotice';
 import { KpiTile, ActionQueue, InsightList, MiniBars } from '@/components/dashboard/kit';
 import { fetchAllPages } from '@/utils/pagination';
@@ -138,6 +139,14 @@ export default function DashboardPage() {
     suspended: suspendedCount ?? 0,
   }), [over5, between2And5, critical, alta, validationsOver3, validationsPending, reportsTodayCount, suspendedCount]);
 
+  const pasosDelDia: PasoDelDia[] = [];
+  if ((over5 ?? 0) > 0) pasosDelDia.push({ id: 'med', tono: 'rojo', icono: 'scale', titulo: `${over5} ${over5 === 1 ? 'mediación lleva' : 'mediaciones llevan'} más de 5 días abiertas`, detalle: 'El comprador ya pagó y sigue esperando. Empieza por la más antigua.', to: '/confianza/mediations', boton: 'Ver mediaciones' });
+  if ((critical ?? 0) > 0) pasosDelDia.push({ id: 'alertas', tono: 'rojo', icono: 'alert', titulo: `${critical} ${critical === 1 ? 'alerta crítica espera' : 'alertas críticas esperan'} revisión`, detalle: 'Lee la evidencia y márcala como revisada.', to: '/confianza/alertas?severity=CRITICA', boton: 'Revisar alertas' });
+  if ((data?.receiptsOverdue ?? 0) > 0) pasosDelDia.push({ id: 'boletas', tono: 'rojo', icono: 'receipt', titulo: `${data?.receiptsOverdue} ${data?.receiptsOverdue === 1 ? 'tienda pasó' : 'tiendas pasaron'} el plazo para emitir su boleta`, detalle: 'Avísales: tienen 2 días desde el pago.', to: '/confianza/comprobantes', boton: 'Ver comprobantes' });
+  if ((validationsOver3 ?? 0) > 0) pasosDelDia.push({ id: 'valid', tono: 'ambar', icono: 'fileCheck', titulo: `${validationsOver3} ${validationsOver3 === 1 ? 'tienda espera' : 'tiendas esperan'} más de 3 días su validación`, detalle: 'No pueden vender hasta que se revisen sus documentos.', to: '/confianza/validations', boton: 'Revisar documentos' });
+  else if ((validationsPending ?? 0) > 0) pasosDelDia.push({ id: 'valid', tono: 'azul', icono: 'fileCheck', titulo: `${validationsPending} ${validationsPending === 1 ? 'validación pendiente' : 'validaciones pendientes'}`, to: '/confianza/validations', boton: 'Revisar documentos' });
+  if ((reportsTodayCount ?? 0) > 0) pasosDelDia.push({ id: 'reportes', tono: 'morado', icono: 'flag', titulo: `${reportsTodayCount} ${reportsTodayCount === 1 ? 'reporte nuevo' : 'reportes nuevos'} hoy de usuarios`, detalle: 'Si varios apuntan a la misma tienda, abre una alerta o una mediación.', to: '/confianza/reports', boton: 'Ver reportes' });
+
   const loadingAny = summary.isLoading || mediations.isLoading || alerts.isLoading;
 
   const oldestMediations = activeList.slice(0, 5).map((m: MediationResponse) => {
@@ -172,29 +181,26 @@ export default function DashboardPage() {
     <>
       {summary.isError && <QueryErrorNotice error={summary.error} what="los indicadores del panel" onRetry={summary.refetch} />}
 
-      <section className={`trust-command-hero tone-${trustTone(trustScore)}`}>
-        <div className="trust-command-copy">
-          <span className="trust-hero-eyebrow"><UiIcon name="scale" /> Mediación y Confianza</span>
-          <h1>Qué atender hoy</h1>
-          <p>Los números de abajo son casos que esperan una decisión tuya. Haz clic en cualquiera para ir directo a la pantalla donde se resuelve; el icono <UiIcon name="info" /> explica qué hacer.</p>
-        </div>
-        <div className="trust-command-actions">
-          <AreaHomeShortcut />
-          <div className="trust-command-score" aria-label={`Nivel de confianza ${trustScore}%`}>
-            <div className="trust-score-orbit" style={{ background: `conic-gradient(var(--tone) 0 ${trustScore}%, rgba(37,99,235,.08) ${trustScore}% 100%)` }}>
-              <div className="trust-score-core"><strong>{summary.isLoading ? '…' : `${trustScore}%`}</strong></div>
-            </div>
-            <div className="trust-score-summary">
-              <span className="trust-score-summary-icon"><UiIcon name="scale" /></span>
-              <strong>Confianza {trustLevel}</strong>
-              <span className="metric-info-tooltip" tabIndex={0}><UiIcon name="info" /><span className="metric-info-tooltip-content"><strong>Índice de confianza</strong><p>Promedio del puntaje de confianza de las tiendas aprobadas (0 a 100). Es informativo: sube cuando las tiendas acumulan ventas sin reclamos y baja con mediaciones perdidas y suspensiones.</p></span></span>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CabezaVista
+        vista="conf-resumen"
+        icono="shield"
+        titulo="Qué atender hoy"
+        accion={<AreaHomeShortcut />}
+      />
+
+      <TuDia pasos={pasosDelDia} />
 
       <div className="dash-row-title"><h2>Pendientes ahora</h2><span>Ordenados por urgencia</span></div>
       <section className="dash-kpi-row" aria-label="Pendientes">
+        <KpiTile
+          label={`Confianza ${trustLevel}`}
+          value={`${trustScore}%`}
+          tone={trustTone(trustScore) === 'green' ? 'green' : trustTone(trustScore) === 'red' ? 'red' : 'amber'}
+          iconName="shield"
+          loading={summary.isLoading}
+          secondary="Promedio de confianza de las tiendas aprobadas"
+          infoContent={<><strong>Índice de confianza</strong><p>Promedio del puntaje de confianza de las tiendas aprobadas (0 a 100). Es informativo: sube cuando las tiendas acumulan ventas sin reclamos y baja con mediaciones perdidas y suspensiones.</p></>}
+        />
         <KpiTile
           label="Mediaciones con más de 5 días"
           value={over5}
@@ -232,6 +238,19 @@ export default function DashboardPage() {
           error={summary.isError && validations.isError ? validations.error : undefined}
           onRetry={() => { void summary.refetch(); void validations.refetch(); }}
           infoContent={<><strong>Qué hacer</strong><p>Tiendas nuevas que subieron sus documentos (RUT, cédula, inicio de actividades) y no pueden vender hasta que las apruebes. Revisa cada documento y aprueba, pide corrección o rechaza.</p></>}
+        />
+        <KpiTile
+          label="Boletas de venta atrasadas"
+          value={data?.receiptsOverdue ?? null}
+          tone="red"
+          urgent
+          iconName="receipt"
+          to="/confianza/comprobantes"
+          secondary={data?.receiptFollowups !== undefined ? `${data.receiptFollowups} pendientes en total · plazo de 2 días` : undefined}
+          loading={summary.isLoading}
+          error={summary.isError ? summary.error : undefined}
+          onRetry={summary.refetch}
+          infoContent={<><strong>Qué hacer</strong><p>Cada venta pagada necesita su boleta o factura, y la tienda tiene 2 días para subirla. Abre «Comprobantes de venta», empieza por las que más tiempo llevan y avisa a la tienda.</p></>}
         />
         <KpiTile
           label="Reportes de usuarios hoy"

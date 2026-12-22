@@ -28,4 +28,8 @@ export interface DashboardSummaryResponse {
   alertsUnreviewedAlta?: number;
   alertsUnreviewedMedia?: number;
   reportsToday?: number;
+  /** Boletas de venta que las tiendas deben emitir y siguen pendientes. */
+  receiptFollowups?: number;
+  /** De esas, las que ya pasaron su plazo de 2 días. */
+  receiptsOverdue?: number;
 }

@@ -12,6 +12,7 @@ import { formatOrderNumber } from '@/utils/orderNumber';
 import { chileDay, formatDate, formatDateTimeLocal, formatMoney } from './utils';
 import PpModal from './pagos/PpModal';
 import { DocArchivo, DocPaper, DocPaso, DocPorQue } from './pagos/documentoUi';
+import { CabezaVista } from '@/components/vista';
 
 /**
  * Notas de credito de las ventas deshechas, pendiente D de la revision contable (2026-10-08).
@@ -522,18 +523,12 @@ export default function CumplimientoSiiPage() {
 
   return (
     <div className="admin-finance-page">
-      <header className="page-header">
-        <div className="header-title">
-          <h1>Notas de crédito</h1>
-          <p>Ventas deshechas que deben anularse con nota de crédito dentro de 6 meses desde la entrega.</p>
-        </div>
-        <div className="header-actions">
+      <CabezaVista vista="admin-notas" titulo="Notas de crédito" bajada="Ventas deshechas que deben anularse con nota de crédito dentro de 6 meses desde la entrega." icono="receipt" accion={<>
           <button className="secondary-button" type="button" title="Actualizar datos"
             onClick={() => void queryClient.invalidateQueries({ queryKey: ['admin-credit-notes'] })}>
             <UiIcon name="refresh" /> Actualizar
           </button>
-        </div>
-      </header>
+        </>} />
 
       <NotasCreditoPanel />
     </div>

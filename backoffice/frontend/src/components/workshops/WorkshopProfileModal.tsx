@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import PlanTaller from './PlanTaller';
+import ReferidosTaller from './ReferidosTaller';
 import BotonVolver from '@/components/shared/BotonVolver';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getWorkshopDetail, reactivateWorkshop, suspendWorkshop } from '@/api/workshops';
@@ -12,7 +13,7 @@ import { formatCurrency, formatDate } from '@/utils/formatters';
 import type { WorkshopDetail, WorkshopDiagnostic, WorkshopSummary } from '@/types/workshop';
 import { getPurchaseNeedLabel, getPurchaseNeedTone, getWorkshopStatusLabel, getWorkshopStatusTone } from './status';
 
-export type WorkshopProfileTab = 'reportes' | 'diagnosticos' | 'comentarios' | 'necesidades';
+export type WorkshopProfileTab = 'reportes' | 'diagnosticos' | 'comentarios' | 'necesidades' | 'referidos';
 
 interface WorkshopProfileModalProps {
   workshop: WorkshopSummary | null;
@@ -186,11 +187,12 @@ export default function WorkshopProfileModal({ workshop, onClose, initialTab = '
   const summary = detail?.resumen ?? workshop;
   const photo = summary.userProfileUrl ? resolveProfileImageUrl(summary.userProfileUrl) : null;
   const rating = summary.calificacion != null ? summary.calificacion.toFixed(1) : '—';
-  const tabs: Array<{ key: WorkshopProfileTab; label: string; count: number }> = [
+  const tabs: Array<{ key: WorkshopProfileTab; label: string; count?: number }> = [
     { key: 'reportes', label: 'Reportes', count: summary.reportes },
     { key: 'diagnosticos', label: 'Diagnósticos', count: summary.diagnosticos },
     { key: 'comentarios', label: 'Comentarios', count: summary.comentarios },
     { key: 'necesidades', label: 'Necesidades de compra', count: summary.necesidades },
+    { key: 'referidos', label: 'Referidos' },
   ];
   const diagnosticRows = tab === 'diagnosticos' ? detail?.diagnosticos : detail?.comentarios;
   const pageOf = <T,>(rows: T[] | undefined) => (rows ?? []).slice(page * ACTIVITY_PAGE_SIZE, (page + 1) * ACTIVITY_PAGE_SIZE);
@@ -339,7 +341,7 @@ export default function WorkshopProfileModal({ workshop, onClose, initialTab = '
                 <nav className="module-tabs" style={{ margin: '0 0 14px' }} aria-label="Actividad del taller">
                   {tabs.map((item) => (
                     <button key={item.key} type="button" className={tab === item.key ? 'active' : ''} onClick={() => { setTab(item.key); setPage(0); }}>
-                      {item.label} ({item.count})
+                      {item.label}{item.count == null ? '' : ` (${item.count})`}
                     </button>
                   ))}
                 </nav>
@@ -421,7 +423,9 @@ export default function WorkshopProfileModal({ workshop, onClose, initialTab = '
                   ) : <Empty text="Este taller no ha publicado necesidades de compra." />
                 )}
 
-                {detail && (
+                {tab === 'referidos' && <ReferidosTaller usuarioId={workshopId} />}
+
+                {detail && tab !== 'referidos' && (
                   <ActivityPagination
                     page={page}
                     total={tab === 'reportes' ? detail.reportes.length : tab === 'necesidades' ? detail.necesidades.length : (diagnosticRows?.length ?? 0)}

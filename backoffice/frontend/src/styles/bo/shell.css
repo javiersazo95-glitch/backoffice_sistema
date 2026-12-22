@@ -1,0 +1,74 @@
+/* Marco del backoffice: menú lateral agrupado y contenido. Reemplaza el aspecto del sidebar anterior. */
+body { background: var(--bo-fondo); }
+.bo-shell { grid-template-columns: var(--bo-lateral-ancho, var(--bo-lateral)) minmax(0, 1fr); background: var(--bo-fondo); transition: grid-template-columns .25s var(--bo-suave); }
+.bo-contenido { padding: 18px clamp(14px, 2.2vw, 32px) 40px; }
+.bo-barra { padding-bottom: 12px; }
+.bo-barra-fecha { display: inline-block; margin-right: auto; color: var(--bo-gris); font-size: var(--l-apoyo); font-weight: 600; }
+.bo-barra-fecha::first-letter { text-transform: uppercase; }
+
+.bo-lateral { grid-template-rows: auto auto auto 1fr auto; gap: 12px; height: 100vh; padding: 16px 12px 12px; overflow: hidden; background: linear-gradient(180deg, var(--bo-marino) 0%, var(--bo-marino-3) 100%); }
+.bo-lateral .brand { padding: 0 8px 4px; }
+.bo-lateral .brand { display: flex; align-items: center; }
+.bo-lateral .brand img { width: 72px; height: 72px; border-radius: 16px; object-fit: cover; }
+.bo-lateral-area { display: flex; align-items: center; gap: .6rem; padding: .55rem .6rem; border-radius: 12px; background: rgba(255, 255, 255, .06); color: #fff; }
+.bo-lateral-area strong { flex: 1 1 auto; min-width: 0; font-size: var(--l-apoyo); font-weight: 750; line-height: 1.2; }
+.bo-lateral-area-icono { display: grid; flex: 0 0 auto; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--bo-acento); color: #fff; }
+.bo-lateral-area button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: #9fb3cc; cursor: pointer; }
+.bo-lateral-area button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.bo-lateral-buscar { display: flex; align-items: center; gap: .6rem; min-height: 40px; padding: 0 .75rem; border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px; background: transparent; color: #9fb3cc; font: inherit; font-size: var(--l-apoyo); cursor: pointer; }
+.bo-lateral-buscar:hover { border-color: rgba(255, 255, 255, .3); color: #fff; }
+.bo-lateral-buscar span { flex: 1; text-align: left; }
+.bo-lateral-buscar kbd { padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, .1); font: inherit; font-size: var(--l-mini); }
+
+.bo-lateral-nav { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .2) transparent; gap: 4px; }
+.bo-lateral .nav-section { gap: 2px; }
+.bo-lateral .nav-section + .nav-section { margin-top: 4px; padding-top: 10px; }
+.bo-lateral .nav-section-title { padding: 0 12px 4px; color: #6f86a3; font-size: var(--l-mini); letter-spacing: .1em; }
+.bo-lateral .nav-link { min-height: 42px; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; padding: 0 10px; border-radius: 10px; font-size: var(--l-apoyo); font-weight: 650; transition: background .15s, color .15s, transform .15s var(--bo-suave); }
+.bo-lateral .nav-link:hover { background: rgba(255, 255, 255, .08); color: #fff; transform: translateX(2px); }
+.bo-lateral .nav-link.active { background: var(--bo-acento); box-shadow: 0 10px 20px -10px var(--bo-acento); transform: none; }
+.bo-lateral .nav-icon { width: 26px; height: 26px; }
+.bo-lateral .nav-icon svg { width: 18px; height: 18px; }
+.bo-lateral .nav-badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; font-size: var(--l-mini); }
+.bo-lateral .bo-etiqueta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.bo-lateral-pie { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .1); }
+.bo-lateral-usuario { display: flex; align-items: center; gap: .6rem; padding: .35rem; color: #fff; }
+.bo-lateral-usuario > .bo-etiqueta { display: grid; flex: 1 1 auto; min-width: 0; }
+.bo-lateral-usuario strong { overflow: hidden; font-size: var(--l-apoyo); text-overflow: ellipsis; white-space: nowrap; }
+.bo-lateral-usuario small { overflow: hidden; color: #8aa0bb; font-size: var(--l-mini); text-overflow: ellipsis; white-space: nowrap; }
+.bo-lateral-avatar { display: grid; flex: 0 0 auto; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--bo-acento); font-size: var(--l-mini); font-weight: 800; }
+.bo-lateral-usuario button, .bo-lateral-plegar { display: flex; align-items: center; gap: .5rem; border: 0; background: none; color: #9fb3cc; font: inherit; font-size: var(--l-apoyo); cursor: pointer; }
+.bo-lateral-usuario button { justify-content: center; width: 34px; height: 34px; border-radius: 8px; }
+.bo-lateral-usuario button:hover, .bo-lateral-plegar:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.bo-lateral-plegar { min-height: 36px; padding: 0 .6rem; border-radius: 8px; }
+
+/* Menú reducido: solo íconos */
+.bo-lateral.es-chico { padding-inline: 8px; }
+.bo-lateral.es-chico .brand img { width: 48px; height: 48px; border-radius: 12px; }
+.bo-lateral.es-chico :is(.bo-etiqueta, .nav-section-title, .bo-lateral-area strong, .bo-lateral-buscar span, .bo-lateral-buscar kbd, .bo-lateral-area button) { display: none; }
+.bo-lateral.es-chico .nav-link { grid-template-columns: 1fr; justify-items: center; padding: 0; }
+.bo-lateral.es-chico .nav-badge { position: absolute; top: 2px; right: 6px; min-width: 18px; height: 18px; font-size: 10px; }
+.bo-lateral.es-chico .nav-link { position: relative; }
+.bo-lateral.es-chico .bo-lateral-area, .bo-lateral.es-chico .bo-lateral-buscar { justify-content: center; padding-inline: 0; }
+.bo-lateral.es-chico .bo-lateral-usuario { flex-direction: column; }
+.bo-lateral.es-chico .bo-lateral-plegar { justify-content: center; }
+
+/* «Ir a…» */
+.bo-rapido-campo { width: 100%; min-height: 46px; padding: 0 .9rem; border: 1.5px solid var(--bo-borde); border-radius: 12px; font: inherit; }
+.bo-rapido-campo:focus { border-color: var(--bo-accion); outline: 0; box-shadow: 0 0 0 3px rgba(11, 94, 232, .14); }
+.bo-rapido-lista { display: grid; gap: 2px; margin: .8rem 0 0; padding: 0; list-style: none; }
+.bo-rapido-lista button { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 44px; padding: 0 .8rem; border: 0; border-radius: 10px; background: none; color: var(--bo-tinta); font: inherit; text-align: left; cursor: pointer; }
+.bo-rapido-lista button.is-sel { background: var(--bo-acento-fondo); }
+.bo-rapido-lista span { flex: 1; font-weight: 650; }
+.bo-rapido-lista small { color: var(--bo-gris); }
+.bo-rapido-vacio { padding: 1rem; color: var(--bo-gris); text-align: center; }
+
+@media (min-width: 769px) and (max-width: 1100px) { :root { --bo-lateral: 224px; } }
+@media (max-width: 768px) { .bo-shell { grid-template-columns: minmax(0, 1fr); } .bo-lateral { height: 100%; } .bo-lateral.es-chico { padding-inline: 12px; } }
+
+/* El menú lateral ya trae cambio de área, ayuda, retiros y cerrar sesión: el atajo antiguo sobra en escritorio */
+.bo-shell .area-home-shortcut-group { display: none; }
+.bo-lateral { gap: 8px; }
+.bo-lateral .brand img { width: 56px; height: 56px; border-radius: 14px; }
+.bo-lateral .nav-link { min-height: 38px; }

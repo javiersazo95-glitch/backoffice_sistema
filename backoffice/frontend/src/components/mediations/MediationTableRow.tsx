@@ -4,6 +4,8 @@ import FounderSellerName from '@/components/shared/FounderSellerName';
 import Badge from '@/components/shared/Badge';
 import { mediationStatusDisplay } from '@/utils/formatters';
 import { attentionView } from '@/utils/mediationGuidedFlow';
+import { Antiguedad } from '@/components/vista';
+import { hoursSince, PLAZOS } from '@/utils/age';
 
 interface MediationTableRowProps {
   item: MediationResponse;
@@ -62,9 +64,12 @@ export default function MediationTableRow({
     return null;
   };
 
+  const activo = item.status === 'EN_MEDIACION' && !item.accountBlocked;
+  const muyAtrasado = activo && (hoursSince(item.createdAt) ?? 0) >= PLAZOS.mediacion.rojo;
+
   return (
-    <tr className={isSelected ? 'is-active' : ''} onClick={() => onSelect(item.id)} style={{ cursor: 'pointer' }}>
-      <td><strong className="blue-link">{item.externalId}</strong></td>
+    <tr className={`${isSelected ? 'is-active' : ''} ${muyAtrasado ? 'bo-fila-urgente' : ''}`} onClick={() => onSelect(item.id)} style={{ cursor: 'pointer' }}>
+      <td><strong className="blue-link">{item.externalId}</strong>{activo && <><br /><Antiguedad desde={item.createdAt} tipo="mediacion" /></>}</td>
       <td>{item.buyer?.trim() || item.title.replace('Comprador vs ', '').trim() || 'Comprador'}</td>
       <td><FounderSellerName name={item.sellerName} founder={item.sellerFounder} /></td>
       <td><strong className="blue-link">{item.orderId}</strong></td>

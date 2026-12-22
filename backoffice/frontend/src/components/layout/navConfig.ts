@@ -17,6 +17,8 @@ export interface NavItem {
    * identificador estable para keys/activo y el shell debe abrir `href` en una pestaña nueva.
    */
   href?: string;
+  /** Grupo por tarea dentro del area (Hoy, Cobros, Pagos...). */
+  group?: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -45,7 +47,7 @@ export interface NavSection {
   items: NavItem[];
 }
 
-/** Secciones de navegacion del backoffice. Compartidas por el sidebar de escritorio y la barra movil. */
+/** Secciones de navegacion del backoffice. Compartidas por el sidebar de escritorio y la barra movil. Cada item cuelga de un grupo por tarea. */
 export const navSections: NavSection[] = [
   {
     title: 'Backoffice',
@@ -67,35 +69,38 @@ export const navSections: NavSection[] = [
   {
     title: 'Administración Contable',
     items: [
-      { path: '/administracion/resumen', label: 'Resumen', badge: 0, icon: 'dashboard', exact: true },
-      { path: '/administracion/pedidos', label: 'Pedidos', badge: 0, icon: 'wallet' },
-      { path: '/administracion/planes', label: 'Planes', badge: 0, icon: 'receipt' },
-      { path: '/administracion/liquidaciones', label: 'Liquidaciones', badge: 0, icon: 'clipboard' },
-      { path: '/administracion/gastos', label: 'Caja y gastos', badge: 0, icon: 'receipt' },
-      { path: '/administracion/pago-proveedores', label: 'Pago a proveedores', badge: 0, icon: 'wallet' },
-      { path: '/administracion/pago-captadores', label: 'Pago a captadores', badge: 0, icon: 'users' },
+      { group: 'Hoy', path: '/administracion/resumen', label: 'Resumen', badge: 0, icon: 'dashboard', exact: true },
+      { group: 'Cobros', path: '/administracion/pedidos', label: 'Pedidos y cobros', shortLabel: 'Pedidos', badge: 0, icon: 'cart' },
+      { group: 'Pagos', path: '/administracion/liquidaciones', label: 'Liquidaciones', badge: 0, icon: 'clipboard' },
+      { group: 'Pagos', path: '/administracion/pago-proveedores', label: 'Pago a tiendas', shortLabel: 'Pago tiendas', badge: 0, icon: 'bank' },
+      { group: 'Pagos', path: '/administracion/pago-captadores', label: 'Pago a captadores', shortLabel: 'Captadores', badge: 0, icon: 'users' },
+      { group: 'Caja', path: '/administracion/gastos', label: 'Caja y gastos', badge: 0, icon: 'wallet' },
       // 9-oct: solo notas de credito; la situacion tributaria esta en Confianza. Se mantiene la ruta
       // porque la alerta de las 08:05 enlaza aqui.
-      { path: '/administracion/cumplimiento', label: 'Notas de crédito', badge: 0, icon: 'receipt' },
+      { group: 'Tributario', path: '/administracion/boletas-venta', label: 'Boletas de venta', shortLabel: 'Boletas', badge: 0, icon: 'document' },
+      { group: 'Tributario', path: '/administracion/cumplimiento', label: 'Notas de crédito', badge: 0, icon: 'receipt' },
     ],
   },
   {
     title: 'Gestión de Confianza',
     items: [
-      { path: '/confianza', label: 'Resumen', badge: 0, icon: 'shield', exact: true },
-      { path: '/confianza/validations', label: 'Validaciones', badge: 0, icon: 'fileCheck' },
-      { path: '/confianza/mediations', label: 'Mediaciones', badge: 0, icon: 'scale' },
-      { path: '/confianza/sellers', label: 'Vendedores y talleres', shortLabel: 'Vendedores', badge: 0, icon: 'store' },
-      // Lanzamiento: fallas y necesidades sin respuesta, con la antiguedad y los perfiles por llamar.
-      { path: '/confianza/seguimiento', label: 'Seguimiento de publicaciones', shortLabel: 'Seguimiento', badge: 0, icon: 'clock' },
+      { group: 'Hoy', path: '/confianza', label: 'Resumen', badge: 0, icon: 'shield', exact: true },
+      { group: 'Hoy', path: '/confianza/alertas', label: 'Alertas', badge: 0, icon: 'alert' },
+      { group: 'Revisar', path: '/confianza/validations', label: 'Validaciones', badge: 0, icon: 'fileCheck' },
       // 9-oct: situacion tributaria de las tiendas (reverificacion de enero y julio).
-      { path: '/confianza/cumplimiento-tributario', label: 'Cumplimiento tributario', shortLabel: 'Tributario', badge: 0, icon: 'shieldCheck' },
-      { path: '/confianza/captadores', label: 'Captadores', badge: 0, icon: 'users' },
+      { group: 'Revisar', path: '/confianza/cumplimiento-tributario', label: 'Situación tributaria', shortLabel: 'Tributario', badge: 0, icon: 'shieldCheck' },
+      // Boletas de venta que las tiendas deben emitir (plazo de 2 días).
+      { group: 'Revisar', path: '/confianza/comprobantes', label: 'Comprobantes de venta', shortLabel: 'Comprobantes', badge: 0, icon: 'receipt' },
       // 25-nov: fichas completadas por el codigo del fabricante (verificar, corregir, equivalencias).
-      { path: '/confianza/fichas', label: 'Fichas por código', shortLabel: 'Fichas', badge: 0, icon: 'clipboard' },
-      { path: '/confianza/reports', label: 'Gestión Comunidad', badge: 0, icon: 'handshake' },
-      { path: '/confianza/feedback', label: 'Feedback', badge: 0, icon: 'message' },
-      { path: '/confianza/bitacora', label: 'Bitácora', badge: 0, icon: 'audit' },
+      { group: 'Revisar', path: '/confianza/fichas', label: 'Fichas por código', shortLabel: 'Fichas', badge: 0, icon: 'clipboard' },
+      { group: 'Resolver', path: '/confianza/mediations', label: 'Mediaciones', badge: 0, icon: 'scale' },
+      { group: 'Resolver', path: '/confianza/reports', label: 'Gestión Comunidad', shortLabel: 'Comunidad', badge: 0, icon: 'handshake' },
+      { group: 'Resolver', path: '/confianza/feedback', label: 'Feedback', badge: 0, icon: 'message' },
+      { group: 'Perfiles', path: '/confianza/sellers', label: 'Vendedores y talleres', shortLabel: 'Vendedores', badge: 0, icon: 'store' },
+      { group: 'Perfiles', path: '/confianza/captadores', label: 'Captadores', badge: 0, icon: 'users' },
+      // Lanzamiento: fallas y necesidades sin respuesta, con la antiguedad y los perfiles por llamar.
+      { group: 'Perfiles', path: '/confianza/seguimiento', label: 'Seguimiento de publicaciones', shortLabel: 'Seguimiento', badge: 0, icon: 'clock' },
+      { group: 'Registro', path: '/confianza/bitacora', label: 'Bitácora', badge: 0, icon: 'audit' },
     ],
   },
 ];
@@ -206,9 +211,7 @@ const MOBILE_PRIMARY: Record<MobileAreaKey, string[]> = {
 
 /** Rutas que existen pero no figuran en el sidebar; en movil se alcanzan desde "Mas". */
 const MOBILE_EXTRA: Record<MobileAreaKey, NavItem[]> = {
-  confianza: [
-    { path: '/confianza/alertas', label: 'Alertas', badge: 0, icon: 'alert' },
-  ],
+  confianza: [],
   administracion: [],
   soporte: [],
 };

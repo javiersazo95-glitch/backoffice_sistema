@@ -6,7 +6,7 @@ import BotonVolver from '@/components/shared/BotonVolver';
 import QueryErrorNotice from '@/components/shared/QueryErrorNotice';
 import WorkshopProfileModal, { type WorkshopProfileTab } from './WorkshopProfileModal';
 
-const PESTANAS: WorkshopProfileTab[] = ['reportes', 'diagnosticos', 'comentarios', 'necesidades'];
+const PESTANAS: WorkshopProfileTab[] = ['reportes', 'diagnosticos', 'comentarios', 'necesidades', 'referidos'];
 const LISTADO = '/confianza/sellers?tab=talleres';
 
 /** La ficha de un taller como página, igual que la de una tienda. */

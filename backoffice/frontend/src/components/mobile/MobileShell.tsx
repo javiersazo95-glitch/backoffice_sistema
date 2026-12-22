@@ -6,6 +6,7 @@ import { Role } from '@/types/auth';
 import NotificationBell from '@/components/layout/NotificationBell';
 import HelpSupportWidget from '@/components/shared/HelpSupportWidget';
 import { getMobileNav, isNavItemActive } from '@/components/layout/navConfig';
+import { useAlertaReels } from '@/hooks/useAlertaReels';
 import MobileTopBar from './MobileTopBar';
 import TabBar, { type TabItem } from './TabBar';
 import MoreSheet, { type MoreAction } from './MoreSheet';
@@ -41,6 +42,7 @@ export default function MobileShell({ children }: { children: ReactNode }) {
   const [helpOpen, setHelpOpen] = useState(false);
 
   const nav = useMemo(() => getMobileNav(user, location.pathname), [user, location.pathname]);
+  const { nuevas: reelsNuevos } = useAlertaReels();
 
   // Al navegar se cierra cualquier hoja abierta y se vuelve arriba (nueva pantalla).
   useEffect(() => {
@@ -64,7 +66,8 @@ export default function MobileShell({ children }: { children: ReactNode }) {
     to: item.path,
     exact: item.exact,
     aliases: item.aliases,
-    badge: item.badge,
+    // Los reels pagados sin tomar se cuentan en «Vendedores» hasta que el equipo los atiende.
+    badge: item.path === '/confianza/sellers' && reelsNuevos > 0 ? reelsNuevos : item.badge,
   }));
 
   const accountActions: MoreAction[] = [
@@ -72,9 +75,7 @@ export default function MobileShell({ children }: { children: ReactNode }) {
     { key: 'help', label: 'Ayuda e incidencias', icon: 'help', hint: 'Preguntas frecuentes y reporte de fallas', onPress: () => { setMoreOpen(false); setHelpOpen(true); } },
   ];
   if (user?.role === Role.SUPER_ADMIN) {
-    if (nav?.area !== 'administracion') {
-      accountActions.push({ key: 'withdrawals', label: 'Retirar dinero', icon: 'wallet', onPress: () => { setMoreOpen(false); navigate('/retiros'); } });
-    }
+    // «Retirar dinero» es de Administración: ya figura en su propio menú y no se ofrece en los demás equipos.
     accountActions.push({ key: 'permissions', label: 'Gestión de permisos', icon: 'shieldCheck', onPress: () => { setMoreOpen(false); navigate('/configuracion'); } });
   }
 

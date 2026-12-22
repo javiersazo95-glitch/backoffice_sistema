@@ -233,10 +233,6 @@ export default function AreaSelectorPage() {
               const enabled = isAreaEnabled(area.key, user);
               return (
                 <article className={`area-selector-card ${area.accent} ${enabled ? 'enabled' : 'disabled'}`} key={area.key}>
-                  <span className="area-selector-card-grip">
-                    <UiIcon name="grip" />
-                  </span>
-
                   <div className="area-selector-card-center">
                     <span className={`area-selector-icon ${enabled ? area.accent : 'locked'}`}>
                       {enabled ? <AccessIcon name={area.icon} /> : <UiIcon name="lock" />}

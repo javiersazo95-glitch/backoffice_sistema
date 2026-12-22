@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import AreaHomeShortcut from '@/components/shared/AreaHomeShortcut';
 import UiIcon from '@/components/shared/UiIcon';
 import SituacionTributariaPanel from './SituacionTributariaPanel';
+import { CabezaVista } from '@/components/vista';
 
 /**
  * Confianza → Cumplimiento tributario: la bandeja de la situacion tributaria de las tiendas
@@ -14,12 +15,7 @@ export default function CumplimientoTributarioPage() {
 
   return (
     <>
-      <div className="page-header">
-        <div className="page-title">
-          <h1>Cumplimiento tributario</h1>
-          <p>Situación tributaria de las tiendas ante el SII: verificación semestral, certificados y declaración de IVA.</p>
-        </div>
-        <div className="header-actions">
+      <CabezaVista vista="conf-tributario" titulo="Cumplimiento tributario" bajada="Situación tributaria de las tiendas ante el SII: verificación semestral, certificados y declaración de IVA." icono="shieldCheck" accion={<>
           <button className="secondary-button" type="button" title="Actualizar datos"
             onClick={() => {
               void queryClient.invalidateQueries({ queryKey: ['admin-tax-status'] });
@@ -28,8 +24,7 @@ export default function CumplimientoTributarioPage() {
             <UiIcon name="refresh" /> Actualizar
           </button>
           <AreaHomeShortcut />
-        </div>
-      </div>
+        </>} />
       <SituacionTributariaPanel />
     </>
   );

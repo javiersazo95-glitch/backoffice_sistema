@@ -21,6 +21,7 @@ import VerificacionAltaSii from './VerificacionAltaSii';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { DetailHost, FilterSheet, FilterTrigger } from '@/components/mobile';
 import { countActiveFilters } from '@/utils/filters';
+import { CabezaVista, FichaDecision, Antiguedad } from '@/components/vista';
 
 
 type RequiredDocumentStatus = ValidationStatus | 'POR_CORREGIR';
@@ -608,17 +609,12 @@ export default function ValidationsPage() {
 
   return (
     <section className="validation-workspace">
-      <div className="validation-page-head">
-        <div>
-          <h1>{{registros:'Validación de registros',captadores:'Registros captadores',servicios:'Servicios automotrices',automotoras:'Automotoras',patentes:'Patentes'}[activeTab]}</h1>
-          <p>
-            {{registros:'Revisa y valida solicitudes de registro de vendedores y documentación KYC.',captadores:'Aprueba o rechaza las postulaciones de nuevos captadores.',servicios:'Revisa la acreditación legal independiente de talleres y servicios automotrices.',automotoras:'Acredita a las automotoras que publican sus vehículos en la Comunidad.',patentes:'Revisa a quien dice ser dueño de un auto que ya está en el Garage de otra cuenta.'}[activeTab]}
-          </p>
-        </div>
-        <button className="validation-help-button" type="button" aria-label="Ayuda">
-          ?
-        </button>
-      </div>
+      <CabezaVista
+        vista="conf-validaciones"
+        icono="fileCheck"
+        titulo={{ registros: 'Validación de registros', captadores: 'Registros captadores', servicios: 'Servicios automotrices', automotoras: 'Automotoras', patentes: 'Patentes' }[activeTab]}
+        bajada={{ registros: 'Revisa y valida solicitudes de registro de vendedores y documentación KYC.', captadores: 'Aprueba o rechaza las postulaciones de nuevos captadores.', servicios: 'Revisa la acreditación legal independiente de talleres y servicios automotrices.', automotoras: 'Acredita a las automotoras que publican sus vehículos en la Comunidad.', patentes: 'Revisa a quien dice ser dueño de un auto que ya está en el Garage de otra cuenta.' }[activeTab]}
+      />
 
       {isErrorValidations && <QueryErrorNotice error={errorValidations} what="las validaciones" onRetry={refetchValidations} />}
 
@@ -742,6 +738,7 @@ export default function ValidationsPage() {
                       <UiIcon name="calendar" />
                       {group.uploadedAt ? new Date(group.uploadedAt).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Sin fecha'}
                     </span>
+                    {group.status === 'PENDIENTE' && <Antiguedad desde={group.uploadedAt} tipo="validacion" etiqueta="Espera desde" />}
                     <span className="validation-request-footer">
                       <span>
                         <UiIcon name="users" />
@@ -768,6 +765,7 @@ export default function ValidationsPage() {
 
               {selectedGroup && (
                 <>
+                  <FichaDecision sellerId={selectedGroup.sellerId} titulo="Para decidir: cómo le ha ido a esta tienda" />
                   <section className="validation-panel">
                     <PanelTitle icon="home" title="Datos de la tienda" />
 

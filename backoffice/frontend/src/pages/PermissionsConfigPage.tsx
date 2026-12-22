@@ -380,30 +380,8 @@ export default function PermissionsConfigPage() {
           <div className="permissions-workspace">
             <section className="permissions-hero">
               <div className="permissions-hero-content">
-                <div className="permissions-hero-eyebrow-row">
-                  <span className="permissions-eyebrow">
-                    <span className="permissions-status-dot" />
-                    <UiIcon name="shieldCheck" />
-                    Control de Acceso
-                  </span>
-                </div>
                 <h2>Permisos del equipo</h2>
                 <p>Administra las credenciales del personal, define permisos por área y ranura, y controla el acceso seguro al Backoffice.</p>
-                <div className="permissions-hero-tags">
-                  <span className="permissions-hero-tag"><UiIcon name="lock" /> Control granular</span>
-                  <span className="permissions-hero-tag"><UiIcon name="building" /> 3 Áreas operativas</span>
-                  <span className="permissions-hero-tag"><UiIcon name="shield" /> Acceso protegido</span>
-                </div>
-              </div>
-              <div className="permissions-hero-note">
-                <div className="permissions-hero-note-icon">
-                  <UiIcon name="lock" />
-                </div>
-                <div className="permissions-hero-note-text">
-                  <span className="hero-note-badge"><span className="hero-pulse-dot" /> Entorno seguro</span>
-                  <strong>Acceso por Ranura</strong>
-                  <small>Solo usuarios autorizados</small>
-                </div>
               </div>
             </section>
 

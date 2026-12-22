@@ -14,6 +14,7 @@ import FounderSellerName from '@/components/shared/FounderSellerName';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RecordCard, RecordList, EmptyState, DetailSheet, FilterSheet, FilterTrigger } from '@/components/mobile';
 import { countActiveFilters } from '@/utils/filters';
+import { CabezaVista } from '@/components/vista';
 
 function formatPeriod(start: string, end: string): string {
   if (!start || !end) return 'Todo el periodo';
@@ -133,19 +134,13 @@ export default function AuditPage() {
 
   return (
     <>
-      <div className="page-header">
-        <div className="page-title">
-          <h1>Bitácora</h1>
-          <p>Registro de auditoría de todas las acciones del sistema</p>
-        </div>
-        <div className="header-actions">
+      <CabezaVista vista="conf-bitacora" titulo="Bitácora" bajada="Registro de auditoría de todas las acciones del sistema" icono="audit" accion={<>
           <div className="current-date-pill">
             <span className="ui-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg></span>
             <strong>{formatPeriod(filter.startDate ?? '', filter.endDate ?? '')}</strong>
           </div>
           <AreaHomeShortcut />
-        </div>
-      </div>
+        </>} />
       {isError && <QueryErrorNotice error={error} what="los registros de auditoría" onRetry={refetch} />}
 
       <div className="metric-grid compact audit-metric-grid">

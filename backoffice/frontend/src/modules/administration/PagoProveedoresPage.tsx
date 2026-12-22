@@ -20,6 +20,8 @@ import { RecordCard, RecordList, EmptyState } from '@/components/mobile';
 import SaldosEnContraPanel from './SaldosEnContraPanel';
 import { DesgloseProvider, MontoInfo } from './desglose/DesgloseModal';
 import RespaldoSocioModal from './pagos/RespaldoSocioModal';
+import { CabezaVista, Antiguedad } from '@/components/vista';
+import { hoursSince } from '@/utils/age';
 
 
 /**
@@ -146,6 +148,19 @@ function calcularPagables(
     : null;
   const fuera = proveedoresPendientes.length + sociosPendientes.length - proveedores.length - socios.length;
   return { proveedores, socios, total, exportadaAt, fuera };
+}
+
+
+/** Lo que conviene saber antes de pagar: si está listo, o qué mirar (primera solicitud, cuenta cambiada hace poco). */
+function AvisosDePago({ retiro }: { retiro: RetiroAdminResponse }) {
+  const diasCuenta = retiro.bankAccountUpdatedAt ? Math.floor((hoursSince(retiro.bankAccountUpdatedAt) ?? 9999) / 24) : null;
+  return (
+    <>
+      {retiro.documentoLiquidacionCompleto && !retiro.fondosRetenidos && <span className="status-pill tone-green" title="Tiene su boleta o factura: puedes transferir y marcarlo como pagado">Listo para pagar</span>}
+      {retiro.primeraSolicitud && <span className="status-pill tone-amber" title="Es la primera vez que esta tienda pide un retiro: revisa bien los datos de la cuenta">Primera vez</span>}
+      {diasCuenta !== null && diasCuenta <= 14 && <span className="status-pill tone-amber" title="Cambió su cuenta bancaria hace poco: confirma que los datos son correctos antes de transferir">Cuenta cambiada {diasCuenta === 0 ? 'hoy' : `hace ${diasCuenta} ${diasCuenta === 1 ? 'día' : 'días'}`}</span>}
+    </>
+  );
 }
 
 export default function PagoProveedoresPage() {
@@ -472,28 +487,14 @@ function PagoProveedoresContent() {
 
   return (
     <div className="admin-finance-page">
-      <header className="page-header">
-        <div className="header-title">
-          <h1>Pago a proveedores</h1>
-          <p>Gestión y conciliación de depósitos semanales a tiendas de repuestos.</p>
-        </div>
-        <div className="header-actions">
+      <CabezaVista vista="admin-proveedores" titulo="Pago a proveedores" bajada="Gestión y conciliación de depósitos semanales a tiendas de repuestos." icono="bank" accion={<>
           {activeTab === 'gestion' ? (
             <button
-              className="primary-button"
+              className="bo-boton is-verde"
               type="button"
               onClick={() => setIsProcesarModalOpen(true)}
               disabled={pendingWithdrawals.length === 0 && pendingPartnerWithdrawals.length === 0}
-              style={{
-                background: 'linear-gradient(135deg, #2e7d32 0%, #4caf50 100%)',
-                borderColor: '#2e7d32',
-                color: '#fff',
-                fontWeight: 'bold',
-                boxShadow: '0 4px 10px rgba(46, 125, 50, 0.2)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}
+              
               title="Solo para la nómina BCI: marca pagados los retiros de la última nómina exportada. Las transferencias 1:1 se marcan una a una desde cada fila."
             >
               <UiIcon name="check" /> Procesar pago (nómina)
@@ -503,8 +504,7 @@ function PagoProveedoresContent() {
               <UiIcon name="refresh" /> Actualizar
             </button>
           )}
-        </div>
-      </header>
+        </>} />
       {withdrawalsError && <QueryErrorNotice error={withdrawalsErrorDetail} what="los retiros de vendedores" onRetry={refetch} />}
       {paymentsError && <QueryErrorNotice error={paymentsErrorDetail} what="los pagos realizados" onRetry={refetchPayments} />}
       {partnerWithdrawalsError && <QueryErrorNotice error={partnerWithdrawalsErrorDetail} what="los retiros de socios" onRetry={refetchPartnerWithdrawals} />}
@@ -656,7 +656,7 @@ function PagoProveedoresContent() {
   })}
 </RecordList>
 ) : (
-<table className="wide-table">
+<table className="wide-table pp-tabla-retiros">
                 <thead>
                   <tr>
                     <th>Cód. Solicitud</th>
@@ -684,7 +684,7 @@ function PagoProveedoresContent() {
                           <td><strong>{w.codigoRetiro || '—'}</strong></td>
                           <td>{w.fondosRetenidos
                             ? <span className="status-pill tone-red" title={w.motivoRetencion ?? undefined}>Retenido: tienda suspendida</span>
-                            : <span className="pp-tipo-cell"><span className="status-pill tone-blue">Proveedor</span><BoletaPill retiro={w} /></span>}</td>
+                            : <span className="pp-tipo-cell"><span className="status-pill tone-blue">Proveedor</span><BoletaPill retiro={w} /><AvisosDePago retiro={w} /></span>}</td>
                           <td><FounderSellerName name={w.nombreTienda} founder={w.sellerFounder} /></td>
                           <td>{w.rut}</td>
                           <td>{w.banco}</td>
@@ -692,7 +692,7 @@ function PagoProveedoresContent() {
                           <td>{w.numeroCuenta}</td>
                           <td className="value-cell"><RetiroMonto retiro={w} /></td>
                           <td>{w.email}</td>
-                          <td>{formatDate(w.fecha)}</td>
+                          <td>{formatDate(w.fecha)}<br /><Antiguedad desde={w.fecha} tipo="retiro" /></td>
                           <td>
                             <div className="action-cell">
                               <button
