@@ -275,8 +275,8 @@ export default function ReelRequestsPage() {
           )}
           {!isLoading && <div className="table-footer compact-footer"><span>{filtradas.length} {filtradas.length === 1 ? 'petición' : 'peticiones'}</span></div>}
         </article>
-        <ReelsPublicados />
       </section>
+      <ReelsPublicados />
 
       <Modal isOpen={seleccionada !== null} onClose={() => setAbierta(null)} title={seleccionada ? `Reel ${seleccionada.codigo}` : 'Reel'} wide>
         {seleccionada && <Gestion key={seleccionada.id} peticion={seleccionada} onListo={() => setAbierta(null)} />}

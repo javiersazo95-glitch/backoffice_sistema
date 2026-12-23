@@ -117,36 +117,41 @@ export default function ReelsPublicados() {
   });
 
   return (
-    <article className="panel">
-      <div className="panel-header">
-        <h2>Reels publicados</h2>
-        <button type="button" className="primary-button" onClick={() => setAgregando(true)}><UiIcon name="plus" /> Agregar reel</button>
-      </div>
-      {isError ? <QueryErrorNotice error={error} what="los reels publicados" onRetry={refetch} />
-        : isLoading ? <div className="panel-body">Cargando reels...</div>
-          : data.length === 0 ? <div className="panel-body"><span className="row-sub">Aún no hay reels. Agrega los de RepuesTop para que la franja del inicio aparezca.</span></div>
-            : (
-              <ul className="reel-publicados">
-                {data.map((r) => (
-                  <li key={r.id} className={r.visible ? undefined : 'is-oculto'}>
-                    <img src={resolveProfileImageUrl(r.imagenUrl) ?? undefined} alt="" loading="lazy" />
-                    <div>
-                      <strong>{r.titulo}</strong>
-                      <span>{r.nombre ?? 'Negocio sin nombre'}{r.perfil ? ` · ${ETIQUETA_PERFIL[r.perfil]}` : ''}</span>
-                      <Badge text={donde(r)} variant={r.visible ? 'green' : ''} />
-                      <span className="row-sub">{formatDate(r.publicadoAt)}{r.compraId ? ' · Comprado' : ''}</span>
-                      <span className="reel-acciones">
-                        <a className="secondary-button" href={r.link} target="_blank" rel="noopener noreferrer">Ver</a>
-                        <button type="button" className="secondary-button" disabled={cambiar.isPending} onClick={() => cambiar.mutate(r)}>{r.visible ? 'Ocultar' : 'Mostrar'}</button>
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+    // La ventana va fuera de la sección: dentro quedaría encerrada en ella y no taparía toda la pantalla.
+    <>
+      <section className="seller-layout">
+        <article className="panel">
+          <div className="panel-header">
+            <h2>Reels publicados</h2>
+            <button type="button" className="primary-button" onClick={() => setAgregando(true)}><UiIcon name="plus" /> Agregar reel</button>
+          </div>
+          {isError ? <QueryErrorNotice error={error} what="los reels publicados" onRetry={refetch} />
+            : isLoading ? <div className="panel-body">Cargando reels...</div>
+              : data.length === 0 ? <div className="panel-body"><span className="row-sub">Aún no hay reels. Agrega los de RepuesTop para que la franja del inicio aparezca.</span></div>
+                : (
+                  <ul className="reel-publicados">
+                    {data.map((r) => (
+                      <li key={r.id} className={r.visible ? undefined : 'is-oculto'}>
+                        <img src={resolveProfileImageUrl(r.imagenUrl) ?? undefined} alt="" loading="lazy" />
+                        <div>
+                          <strong>{r.titulo}</strong>
+                          <span>{r.nombre ?? 'Negocio sin nombre'}{r.perfil ? ` · ${ETIQUETA_PERFIL[r.perfil]}` : ''}</span>
+                          <Badge text={donde(r)} variant={r.visible ? 'green' : ''} />
+                          <span className="row-sub">{formatDate(r.publicadoAt)}{r.compraId ? ' · Comprado' : ''}</span>
+                          <span className="reel-acciones">
+                            <a className="secondary-button" href={r.link} target="_blank" rel="noopener noreferrer">Ver</a>
+                            <button type="button" className="secondary-button" disabled={cambiar.isPending} onClick={() => cambiar.mutate(r)}>{r.visible ? 'Ocultar' : 'Mostrar'}</button>
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+        </article>
+      </section>
       <Modal isOpen={agregando} onClose={() => setAgregando(false)} title="Agregar un reel" wide>
         {agregando && <Agregar onListo={() => setAgregando(false)} />}
       </Modal>
-    </article>
+    </>
   );
 }
