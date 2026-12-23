@@ -58,7 +58,7 @@ function Agregar({ onListo }: { onListo: () => void }) {
   return (
     <div className="reel-gestion">
       <div className="reel-campos">
-        <label>¿De quién es?
+        <label className={deNegocio ? undefined : 'reel-ancho'}>¿De quién es?
           <select className="select" value={deNegocio ? 'negocio' : 'repuestop'} onChange={(e) => { setDeNegocio(e.target.value === 'negocio'); setNegocio(null); }}>
             <option value="repuestop">RepuesTop: inicio de la web</option>
             <option value="negocio">Un negocio: su perfil</option>
