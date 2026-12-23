@@ -175,6 +175,8 @@ export interface PeticionReel {
   responsable: string | null;
   actualizadaAt: string | null;
   publicadaAt: string | null;
+  /** Lo que se lee bajo el círculo de su perfil. */
+  titulo?: string | null;
 }
 
 export async function getPeticionesReel() {
@@ -182,7 +184,7 @@ export async function getPeticionesReel() {
   return Array.isArray(data) ? data : [];
 }
 
-export async function actualizarPeticionReel(id: number, cambio: { estado: EstadoReel; notas: string | null; link: string | null }) {
+export async function actualizarPeticionReel(id: number, cambio: { estado: EstadoReel; notas: string | null; link: string | null; titulo: string | null }) {
   const { data } = await apiClient.patch<PeticionReel>(`/sellers/reels/${id}`, cambio);
   return data;
 }

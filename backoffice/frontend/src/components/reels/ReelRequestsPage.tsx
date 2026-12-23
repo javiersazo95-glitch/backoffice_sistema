@@ -9,6 +9,8 @@ import {
   type PerfilCuenta,
 } from '@/api/pedidosCuenta';
 import { mensajeDeError } from '@/api/client';
+import { LARGO_TITULO_REEL, esEnlaceYoutube } from '@/api/reels';
+import ReelsPublicados from './ReelsPublicados';
 import { ALERTA_REELS_KEY } from '@/hooks/useAlertaReels';
 import QueryErrorNotice from '@/components/shared/QueryErrorNotice';
 import PageHeader from '@/components/shared/PageHeader';
@@ -54,13 +56,16 @@ function Gestion({ peticion, onListo }: { peticion: PeticionReel; onListo: () =>
   const [estado, setEstado] = useState<EstadoReel>(peticion.estado);
   const [notas, setNotas] = useState(peticion.notas ?? '');
   const [link, setLink] = useState(peticion.link ?? '');
-  const linkOk = !link.trim() || /^https:\/\/\S+\.\S+/.test(link.trim());
+  const [titulo, setTitulo] = useState(peticion.titulo ?? '');
+  const publica = estado === 'PUBLICADA';
+  // Se publica con el de YouTube, que es el que se puede ver dentro de RepuesTop.
+  const linkOk = !link.trim() || (publica ? esEnlaceYoutube(link) : /^https:\/\/\S+\.\S+/.test(link.trim()));
   const listo = linkOk && (estado !== 'PUBLICADA' || link.trim() !== '');
 
   const guardar = useMutation({
-    mutationFn: () => actualizarPeticionReel(peticion.id, { estado, notas: notas.trim() || null, link: link.trim() || null }),
+    mutationFn: () => actualizarPeticionReel(peticion.id, { estado, notas: notas.trim() || null, link: link.trim() || null, titulo: titulo.trim() || null }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['reels', 'peticiones'] });
+      void queryClient.invalidateQueries({ queryKey: ['reels'] });
       void queryClient.invalidateQueries({ queryKey: ALERTA_REELS_KEY });
       showToast(estado === 'PUBLICADA' && peticion.estado !== 'PUBLICADA'
         ? 'Reel publicado: le avisamos al perfil.' : 'Petición actualizada.');
@@ -94,18 +99,23 @@ function Gestion({ peticion, onListo }: { peticion: PeticionReel; onListo: () =>
             {ORDEN.map((e) => <option key={e} value={e}>{ESTADO[e][0]}</option>)}
           </select>
         </label>
-        <label>Enlace del reel {estado === 'PUBLICADA' ? '(obligatorio)' : '(opcional)'}
-          <input className="input" type="url" value={link} placeholder="https://instagram.com/reel/…" onChange={(e) => setLink(e.target.value)}
+        <label>{publica ? 'Enlace de YouTube (obligatorio)' : 'Enlace del reel (opcional)'}
+          <input className="input" type="url" value={link} placeholder="https://www.youtube.com/shorts/…" onChange={(e) => setLink(e.target.value)}
             style={!linkOk ? { borderColor: '#dc2626' } : undefined} />
         </label>
+        {publica && (
+          <label className="reel-ancho">Título en su perfil
+            <input className="input" value={titulo} maxLength={LARGO_TITULO_REEL} placeholder="Conócenos" onChange={(e) => setTitulo(e.target.value)} />
+          </label>
+        )}
         <label className="reel-ancho">Notas del equipo
           <textarea className="textarea" rows={3} maxLength={1000} value={notas} onChange={(e) => setNotas(e.target.value)}
             placeholder="Guion, fecha de grabación, lo que conversaron con el perfil…" />
         </label>
       </div>
-      {!linkOk && <p className="row-sub" role="alert" style={{ color: '#dc2626', margin: 0 }}>El enlace debe empezar con https://</p>}
+      {!linkOk && <p className="row-sub" role="alert" style={{ color: '#dc2626', margin: 0 }}>{publica ? 'Pega el enlace de YouTube: así el reel se ve en su perfil.' : 'El enlace debe empezar con https://'}</p>}
       {estado === 'PUBLICADA' && peticion.estado !== 'PUBLICADA' && (
-        <p className="row-sub" style={{ margin: 0 }}><UiIcon name="bell" /> Al guardar, el perfil recibe un aviso de que su reel ya está publicado.</p>
+        <p className="row-sub" style={{ margin: 0 }}><UiIcon name="bell" /> Al guardar, el reel aparece en su perfil y le avisamos.</p>
       )}
       {peticion.responsable && (
         <p className="row-sub" style={{ margin: 0 }}>Último cambio de {peticion.responsable}{peticion.actualizadaAt ? ` el ${formatDateTime(peticion.actualizadaAt)}` : ''}.</p>
@@ -177,7 +187,7 @@ export default function ReelRequestsPage() {
       </section>
 
       <Notice>
-        Atiende primero lo que lleva más días esperando. Al marcar un reel como publicado, con su enlace, el perfil recibe un aviso en la plataforma.
+        Atiende primero lo que lleva más días esperando. Al publicarlo con su enlace de YouTube, aparece en su perfil y le avisamos.
       </Notice>
 
       <section className="seller-layout">
@@ -265,6 +275,7 @@ export default function ReelRequestsPage() {
           )}
           {!isLoading && <div className="table-footer compact-footer"><span>{filtradas.length} {filtradas.length === 1 ? 'petición' : 'peticiones'}</span></div>}
         </article>
+        <ReelsPublicados />
       </section>
 
       <Modal isOpen={seleccionada !== null} onClose={() => setAbierta(null)} title={seleccionada ? `Reel ${seleccionada.codigo}` : 'Reel'} wide>
