@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { resolveProfileImageUrl, mensajeDeError } from '@/api/client';
 import { ETIQUETA_PERFIL } from '@/api/pedidosCuenta';
@@ -117,7 +118,6 @@ export default function ReelsPublicados() {
   });
 
   return (
-    // La ventana va fuera de la sección: dentro quedaría encerrada en ella y no taparía toda la pantalla.
     <>
       <section className="seller-layout">
         <article className="panel">
@@ -149,9 +149,11 @@ export default function ReelsPublicados() {
                 )}
         </article>
       </section>
-      <Modal isOpen={agregando} onClose={() => setAgregando(false)} title="Agregar un reel" wide>
-        {agregando && <Agregar onListo={() => setAgregando(false)} />}
-      </Modal>
+      {/* En el cuerpo de la página: el contenedor de las secciones encierra lo fijo y no taparía toda la pantalla. */}
+      {agregando && createPortal(
+        <Modal isOpen onClose={() => setAgregando(false)} title="Agregar un reel" wide><Agregar onListo={() => setAgregando(false)} /></Modal>,
+        document.body,
+      )}
     </>
   );
 }
