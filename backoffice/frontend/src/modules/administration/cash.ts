@@ -106,8 +106,8 @@ const CONCEPTO_PLAN: Record<IngresoPlan['concepto'], string> = {
   IMPLEMENTACION: 'Implementación', INSCRIPCION: 'Inscripción', MENSUALIDAD: 'Mensualidad',
   ACTIVACION: 'Contratación', RENOVACION: 'Renovación', DIFERENCIA: 'Diferencia por cambio',
 };
-const DEL_PERFIL = { TIENDA: '', TALLER: ' de taller', GARAGE: ' del Garage' } as const;
-const QUIEN_PAGA = { TIENDA: 'Tienda', TALLER: 'Taller', GARAGE: 'Persona' } as const;
+const DEL_PERFIL = { TIENDA: '', TALLER: ' de taller', GARAGE: ' del Garage', AUTOMOTORA: ' de automotora' } as const;
+const QUIEN_PAGA = { TIENDA: 'Tienda', TALLER: 'Taller', GARAGE: 'Persona', AUTOMOTORA: 'Automotora' } as const;
 
 /** «Mensualidad del plan de taller», «Renovación del plan del Garage». */
 export function conceptoDelPlan(plan: Pick<IngresoPlan, 'concepto' | 'perfil'>): string {

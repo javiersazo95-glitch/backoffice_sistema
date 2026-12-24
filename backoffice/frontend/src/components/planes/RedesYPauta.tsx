@@ -5,7 +5,7 @@ import { showToast } from '@/components/layout/Toast';
 
 const mesActual = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' }).slice(0, 7);
 
-/** Lo que se le debe este mes a cada tienda y taller en redes y pauta, y lo que ya se hizo. */
+/** Lo que se le debe este mes a cada tienda, taller y automotora en redes y pauta, y lo que ya se hizo. */
 export default function RedesYPauta() {
   const [mes, setMes] = useState(mesActual);
   const queryClient = useQueryClient();
@@ -44,8 +44,8 @@ export default function RedesYPauta() {
               <thead><tr><th>Cuenta</th><th>Plan</th><th>Publicaciones</th><th>Reels</th><th>Pauta</th></tr></thead>
               <tbody>
                 {filas.map((fila) => (
-                  <tr key={`${fila.taller ? 'taller' : 'tienda'}-${fila.proveedorId}`}>
-                    <td>{fila.tienda}{fila.taller && <span className="row-sub"> · Taller</span>}</td>
+                  <tr key={`${fila.automotora ? 'automotora' : fila.taller ? 'taller' : 'tienda'}-${fila.proveedorId}`}>
+                    <td>{fila.tienda}{fila.taller && <span className="row-sub"> · Taller</span>}{fila.automotora && <span className="row-sub"> · Automotora</span>}</td>
                     <td>{fila.plan}</td>
                     <td>{contador(fila, 'publicaciones', fila.publicacionesDebidas)}</td>
                     <td>{contador(fila, 'reels', fila.reelsDebidos)}</td>

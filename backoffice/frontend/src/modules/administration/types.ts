@@ -468,9 +468,9 @@ export interface IngresoPlan {
   /** Nulo en los cobros de talleres. */
   proveedorId?: number | null;
   tienda?: string | null;
-  /** Los tres últimos son del Garage. */
+  /** Los tres últimos son del Garage y de las automotoras. */
   concepto: 'IMPLEMENTACION' | 'INSCRIPCION' | 'MENSUALIDAD' | 'ACTIVACION' | 'RENOVACION' | 'DIFERENCIA';
-  perfil?: 'TIENDA' | 'TALLER' | 'GARAGE';
+  perfil?: 'TIENDA' | 'TALLER' | 'GARAGE' | 'AUTOMOTORA';
   montoPagado: number;
   comisionPasarela: number;
   ivaVenta: number;

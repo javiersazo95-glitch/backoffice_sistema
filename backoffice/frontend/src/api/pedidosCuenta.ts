@@ -9,7 +9,7 @@ export type PerfilCuenta = 'TIENDA' | 'TALLER' | 'AUTOMOTORA' | 'COMPRADOR';
 
 export interface Suscripcion {
   id: number;
-  perfil: 'TIENDA' | 'TALLER' | 'GARAGE';
+  perfil: 'TIENDA' | 'TALLER' | 'GARAGE' | 'AUTOMOTORA';
   duenoId: number;
   nombre: string | null;
   email: string | null;
@@ -67,7 +67,7 @@ export interface CompraExtra {
 }
 
 export interface ItemPendiente {
-  /** PLAN_TIENDA-id, PLAN_TALLER-id, PLAN_GARAGE-id o EXTRA-id. */
+  /** PLAN_TIENDA-id, PLAN_TALLER-id, PLAN_GARAGE-id (también los de automotora) o EXTRA-id. */
   clave: string;
   origen: 'PLAN' | 'EXTRA';
   concepto: string;

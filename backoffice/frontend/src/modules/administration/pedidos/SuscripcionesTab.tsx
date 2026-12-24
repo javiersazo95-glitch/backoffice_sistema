@@ -22,11 +22,11 @@ const ESTADO: Record<Suscripcion['estado'], [string, string]> = {
 const fecha = (valor: string | null) => (valor ? formatDate(valor) : '—');
 const pesos = (valor: number | null) => (valor == null ? '—' : formatMoney(valor));
 
-const QUIEN: Record<Suscripcion['perfil'], string> = { TIENDA: 'Tienda', TALLER: 'Taller', GARAGE: 'Garage' };
+const QUIEN: Record<Suscripcion['perfil'], string> = { TIENDA: 'Tienda', TALLER: 'Taller', GARAGE: 'Garage', AUTOMOTORA: 'Automotora' };
 const contar = (lista: Suscripcion[], perfil: Suscripcion['perfil']) => lista.filter((s) => s.perfil === perfil).length;
 
 /**
- * Tab «Suscripciones» de Pedidos: cada tienda, taller y persona con plan, lo que paga y lo que lleva pagado. Las acciones
+ * Tab «Suscripciones» de Pedidos: cada tienda, taller, automotora y persona con plan, lo que paga y lo que lleva pagado. Las acciones
  * (plazo, meses extra) siguen en la ficha de cada uno; aquí se sigue el negocio y lo que falta facturar.
  */
 export default function SuscripcionesTab({ onBoletas }: { onBoletas: () => void }) {
@@ -51,7 +51,7 @@ export default function SuscripcionesTab({ onBoletas }: { onBoletas: () => void 
     const vigentes = todas.filter((s) => s.estado === 'ACTIVA' || s.estado === 'PRUEBA' || s.estado === 'IMPAGA');
     return {
       vigentes: vigentes.length,
-      porPerfil: `${contar(vigentes, 'TIENDA')} tiendas · ${contar(vigentes, 'TALLER')} talleres · ${contar(vigentes, 'GARAGE')} Garage`,
+      porPerfil: `${contar(vigentes, 'TIENDA')} tiendas · ${contar(vigentes, 'TALLER')} talleres · ${contar(vigentes, 'AUTOMOTORA')} automotoras · ${contar(vigentes, 'GARAGE')} Garage`,
       // Lo que entra al mes con las que ya pagan mensualidad.
       mensual: todas.filter((s) => s.estado === 'ACTIVA').reduce((suma, s) => suma + (s.mensualidad ?? 0), 0),
       enPrueba: todas.filter((s) => s.estado === 'PRUEBA').length,
@@ -97,6 +97,7 @@ export default function SuscripcionesTab({ onBoletas }: { onBoletas: () => void 
             <option value="todos">Todos los perfiles</option>
             <option value="TIENDA">Solo tiendas</option>
             <option value="TALLER">Solo talleres</option>
+            <option value="AUTOMOTORA">Solo automotoras</option>
             <option value="GARAGE">Solo Garage</option>
           </select>
           <select className="select" value={estado} onChange={(e) => setEstado(e.target.value as typeof estado)} aria-label="Estado">
@@ -140,7 +141,7 @@ export default function SuscripcionesTab({ onBoletas }: { onBoletas: () => void 
                   </td>
                   <td>
                     {s.planNombre ?? '—'}
-                    {s.dentroCupo ? <small style={{ display: 'block', color: '#64748b' }}>Con meses gratis</small> : null}
+                    {s.dentroCupo ? <small style={{ display: 'block', color: '#64748b' }}>{s.perfil === 'AUTOMOTORA' ? 'Mitad de precio al inicio' : 'Con meses gratis'}</small> : null}
                     {s.descuentoHasta ? <small style={{ display: 'block', color: '#64748b' }}>Descuento hasta {fecha(s.descuentoHasta)}</small> : null}
                   </td>
                   <td>
