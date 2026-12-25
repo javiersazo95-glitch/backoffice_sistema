@@ -22916,6 +22916,12 @@ button.desglose-hero:hover { filter: brightness(0.98); box-shadow: 0 2px 8px rgb
 .bp-archivo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .bp-archivo label { position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .bp-archivo input[type='file'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.emitir-doc { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1e3a8a; font-size: 13px; }
+.emitir-doc > span { flex: 1 1 220px; }
+.emitir-doc .primary-button { display: inline-flex; align-items: center; gap: 6px; }
+.emitir-doc-acciones { display: flex; gap: 8px; }
+.emitir-doc-error { flex-basis: 100%; margin: 0; color: #dc2626; }
+.emitir-doc small { flex-basis: 100%; color: #475569; }
 .bp-enviar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .bp-enviar .row-sub { display: inline-flex; align-items: center; gap: 6px; }
 .bp-vacio { display: grid; justify-items: center; gap: 6px; padding: 40px 16px; color: #216e4e; text-align: center; }

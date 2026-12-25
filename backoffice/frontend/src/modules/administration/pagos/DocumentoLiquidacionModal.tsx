@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import * as adminApi from '@/api/administration';
 import { mensajeDeError } from '@/api/client';
+import { emitirComision, useFacturacion } from '@/api/facturacion';
 import UiIcon from '@/components/shared/UiIcon';
 import { showToast } from '@/components/layout/Toast';
 import { chileDay, formatDate, formatDateTimeLocal, formatMoney } from '../utils';
 import type { RetiroAdminResponse } from '../types';
+import EmitirDocumento from './EmitirDocumento';
 import PpModal from './PpModal';
 import { DocArchivo, DocPaper, DocPaso, DocPorQue, DocTipoSelector } from './documentoUi';
 import { useDesglose } from '../desglose/DesgloseModal';
@@ -125,6 +127,7 @@ export default function DocumentoLiquidacionModal({
   const [factura, setFactura] = useState<adminApi.FacturaComision | null>(null);
   const [facturaError, setFacturaError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const { disponible } = useFacturacion();
   const [borrador, setBorrador] = useState<Borrador>(() => ({
     type: retiro.documentoLiquidacionTipo || (retiro.rut ? 'Factura' : 'Boleta'),
     rut: retiro.documentoLiquidacionRut || retiro.rut || '',
@@ -277,8 +280,8 @@ export default function DocumentoLiquidacionModal({
         <div className="boleta-main">
           <DocPaso
             n={1}
-            titulo="Emite el documento en el SII"
-            descripcion={<>En el portal del SII emite una <strong>{borrador.type.toLowerCase()} electrónica</strong> con los conceptos y montos del documento de la izquierda{factura ? <> (total <strong>{formatMoney(factura.total)}</strong>)</> : null}.</>}
+            titulo={disponible ? 'Elige el documento' : 'Emite el documento en el SII'}
+            descripcion={disponible ? 'Lleva los conceptos y montos de la izquierda.' : <>En el portal del SII emite una <strong>{borrador.type.toLowerCase()} electrónica</strong> con los conceptos y montos del documento de la izquierda{factura ? <> (total <strong>{formatMoney(factura.total)}</strong>)</> : null}.</>}
           >
             <DocTipoSelector
               valor={borrador.type}
@@ -299,6 +302,14 @@ export default function DocumentoLiquidacionModal({
             </div>
           </DocPaso>
 
+          {factura && !retiro.documentoLiquidacionFolio ? (
+            <EmitirDocumento nombre={borrador.type === 'Factura' ? 'factura' : 'boleta'} total={formatMoney(factura.total)}
+              receptor={borrador.razonSocial.trim() || retiro.nombreTienda}
+              falta={!borrador.rut.trim() ? 'Falta el RUT.' : !borrador.razonSocial.trim() ? 'Falta la razón social.' : !borrador.email.trim() ? 'Falta el correo.' : !borrador.detalle.trim() ? 'Falta el detalle.' : null}
+              emitir={() => emitirComision(retiro.retiroId, { tipo: borrador.type, rut: borrador.rut.trim(), razonSocial: borrador.razonSocial.trim(), email: borrador.email.trim(), detalle: borrador.detalle.trim() })}
+              onEmitido={onSaved} onOcupado={setGuardando} />
+          ) : null}
+
           <DocPaso n={3} titulo="Registra el documento emitido" descripcion="Sin folio, fecha y PDF el retiro no se puede pagar.">
             <div className="boleta-fields">
               <label className="form-field">
@@ -316,7 +327,7 @@ export default function DocumentoLiquidacionModal({
 
           <div className="boleta-actions">
             <button className="secondary-button" type="button" onClick={completo ? () => setEditando(false) : onClose} disabled={guardando}>Cancelar</button>
-            <button className="primary-button" type="submit" disabled={guardando || cargando}>
+            <button className={disponible && !completo ? 'secondary-button' : 'primary-button'} type="submit" disabled={guardando || cargando}>
               <UiIcon name="check" />{guardando ? 'Guardando…' : completo ? 'Guardar cambios' : 'Registrar documento'}
             </button>
           </div>

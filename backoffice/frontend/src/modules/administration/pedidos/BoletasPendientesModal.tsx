@@ -11,7 +11,9 @@ import {
 import { mensajeDeError } from '@/api/client';
 import UiIcon from '@/components/shared/UiIcon';
 import { showToast } from '@/components/layout/Toast';
+import { emitirBoletaAgrupada, useFacturacion } from '@/api/facturacion';
 import { formatRut, validateRut } from '@/utils/rut';
+import EmitirDocumento from '../pagos/EmitirDocumento';
 import { formatDate, formatMoney, normalizeText } from '../utils';
 
 const MAX_PDF = 10 * 1024 * 1024;
@@ -59,6 +61,8 @@ function Formulario({ perfil, claves, sugerencia, onListo }: {
   const [folio, setFolio] = useState('');
   const [emision, setEmision] = useState(hoyChile());
   const [archivo, setArchivo] = useState<File | null>(null);
+  const [emitiendo, setEmitiendo] = useState(false);
+  const { disponible } = useFacturacion();
 
   const esFactura = tipo === 'FACTURA';
   const faltan = [!sugerencia.giro?.trim() && 'el giro', !sugerencia.direccion?.trim() && 'la dirección'].filter(Boolean);
@@ -89,7 +93,7 @@ function Formulario({ perfil, claves, sugerencia, onListo }: {
   return (
     <div className="bp-form">
       <div className="bp-sii">
-        <strong>Para el Portal MIPYME del SII</strong>
+        <strong>{disponible ? 'Lo que lleva el documento' : 'Para el Portal MIPYME del SII'}</strong>
         <ol>{sugerencia.detalle.map((linea, i) => <li key={i}>{linea}</li>)}</ol>
         <div className="bp-montos">
           <span>Neto <strong>{formatMoney(sugerencia.neto)}</strong></span>
@@ -105,20 +109,13 @@ function Formulario({ perfil, claves, sugerencia, onListo }: {
             <option value="FACTURA">Factura</option>
           </select>
         </label>
-        <label>Folio
-          <input className="input" value={folio} inputMode="numeric" placeholder="Ej. 1234"
-            onChange={(e) => setFolio(e.target.value.replace(/\D/g, '').slice(0, 10))} />
-        </label>
-        <label>Fecha de emisión
-          <input className="input" type="date" value={emision} max={hoyChile()} onChange={(e) => setEmision(e.target.value)} />
-        </label>
         {esFactura ? (
           <>
             <label>RUT del receptor
               <input className="input" value={rut} onChange={(e) => setRut(formatRut(e.target.value))} placeholder="12.345.678-9"
                 style={rut && !rutOk ? { borderColor: '#dc2626' } : undefined} />
             </label>
-            <label className="bp-ancho">Razón social
+            <label>Razón social
               <input className="input" value={razonSocial} maxLength={200} onChange={(e) => setRazonSocial(e.target.value)} />
             </label>
           </>
@@ -133,6 +130,22 @@ function Formulario({ perfil, claves, sugerencia, onListo }: {
         </dl>
       ) : null}
 
+      <EmitirDocumento nombre={esFactura ? 'factura' : 'boleta'} total={formatMoney(sugerencia.total)}
+        receptor={razonSocial.trim() || perfil.nombre || 'el perfil'}
+        falta={!rutOk ? 'Falta un RUT válido.' : esFactura && !razonSocial.trim() ? 'Falta la razón social.' : esFactura && faltan.length ? `Falta ${faltan.join(' y ')}.` : null}
+        emitir={() => emitirBoletaAgrupada(perfil.perfil, perfil.duenoId, { items: claves, tipo, rut: rut.trim() || null, razonSocial: razonSocial.trim() || null })}
+        onEmitido={onListo} onOcupado={setEmitiendo} />
+
+      <div className="bp-campos">
+        <label>Folio
+          <input className="input" value={folio} inputMode="numeric" placeholder="Ej. 1234"
+            onChange={(e) => setFolio(e.target.value.replace(/\D/g, '').slice(0, 10))} />
+        </label>
+        <label>Fecha de emisión
+          <input className="input" type="date" value={emision} max={hoyChile()} onChange={(e) => setEmision(e.target.value)} />
+        </label>
+      </div>
+
       <div className="bp-archivo">
         <label className="secondary-button">
           <UiIcon name="upload" />{archivo ? 'Cambiar PDF' : 'Adjuntar PDF'}
@@ -144,7 +157,7 @@ function Formulario({ perfil, claves, sugerencia, onListo }: {
 
       <div className="bp-enviar">
         <span className="row-sub"><UiIcon name="message" />Se envía un solo correo a {sugerencia.email ?? 'su correo'} con el PDF y el detalle de {claves.length === 1 ? 'la compra' : `las ${claves.length} compras`}.</span>
-        <button type="button" className="primary-button" disabled={!listo || guardar.isPending} onClick={() => guardar.mutate()}>
+        <button type="button" className={disponible ? 'secondary-button' : 'primary-button'} disabled={!listo || guardar.isPending || emitiendo} onClick={() => guardar.mutate()}>
           {guardar.isPending ? 'Enviando…' : 'Adjuntar y enviar correo'}
         </button>
       </div>

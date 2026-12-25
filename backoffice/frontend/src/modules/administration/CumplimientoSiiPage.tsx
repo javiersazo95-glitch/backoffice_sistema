@@ -4,12 +4,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as administrationApi from '@/api/administration';
 import type { CreditNotePending, CreditNoteRegistered, EmisorNotaCredito, NivelNotaCredito } from '@/api/administration';
 import { mensajeDeError } from '@/api/client';
+import { emitirNotaCredito, useFacturacion } from '@/api/facturacion';
 import MetricCard from '@/components/shared/MetricCard';
 import Modal from '@/components/shared/Modal';
 import QueryErrorNotice from '@/components/shared/QueryErrorNotice';
 import UiIcon from '@/components/shared/UiIcon';
 import { formatOrderNumber } from '@/utils/orderNumber';
 import { chileDay, formatDate, formatDateTimeLocal, formatMoney } from './utils';
+import EmitirDocumento from './pagos/EmitirDocumento';
 import PpModal from './pagos/PpModal';
 import { DocArchivo, DocPaper, DocPaso, DocPorQue } from './pagos/documentoUi';
 import { CabezaVista } from '@/components/vista';
@@ -88,6 +90,7 @@ function netoEIva(total: number): { neto: number; iva: number } {
 
 function NotasCreditoPanel() {
   const queryClient = useQueryClient();
+  const { disponible } = useFacturacion();
   const [draft, setDraft] = useState<CreditNoteDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [draftError, setDraftError] = useState('');
@@ -422,7 +425,7 @@ function NotasCreditoPanel() {
               <div className="boleta-main">
                 <DocPaso
                   n={1}
-                  titulo={deRepuestop ? 'Emite la nota en el SII' : 'La tienda emite la nota'}
+                  titulo={deRepuestop ? (disponible ? 'Revisa la nota' : 'Emite la nota en el SII') : 'La tienda emite la nota'}
                   descripcion={<>Emite <strong>{EMISOR_LABEL[p.emisor]}</strong>, referenciando {legible(p.documentoAnulado)}. Hay plazo hasta el <strong>{formatDate(p.venceEl)}</strong> (6 meses): después ya no rebaja el IVA.</>}
                 >
                   {p.devolucionFueraDePlazo ? (
@@ -431,6 +434,14 @@ function NotasCreditoPanel() {
                     <div className="boleta-callout"><UiIcon name="info" /><span>Reembolso {p.montoReembolso != null ? formatMoney(p.montoReembolso) : '—'}{p.fechaReembolso ? ` del ${formatDate(p.fechaReembolso)}` : ''}.</span></div>
                   )}
                 </DocPaso>
+
+                {deRepuestop ? (
+                  <EmitirDocumento nombre="nota de crédito" total={formatMoney(montoDraft ?? 0)} receptor={p.nombreTienda ?? 'la tienda'}
+                    falta={!montoDraft || montoDraft <= 0 ? 'Falta el monto.' : superaTope ? 'El monto supera el tope.' : null}
+                    emitir={() => emitirNotaCredito({ pagoReembolsoId: p.pagoReembolsoId, monto: montoDraft })}
+                    onEmitido={() => { void queryClient.invalidateQueries({ queryKey: ['admin-credit-notes'] }); setDraft(null); }}
+                    onOcupado={setSaving} />
+                ) : null}
 
                 <DocPaso n={2} titulo="Registra la nota emitida" descripcion="Folio, fecha, monto total (IVA incluido) y el PDF.">
                   <div className="boleta-fields">
@@ -472,7 +483,7 @@ function NotasCreditoPanel() {
 
                 <div className="boleta-actions">
                   <button className="secondary-button" type="button" onClick={() => setDraft(null)} disabled={saving}>Cancelar</button>
-                  <button className="primary-button" type="submit" disabled={saving}><UiIcon name="check" />{saving ? 'Guardando…' : 'Registrar nota'}</button>
+                  <button className={disponible && deRepuestop ? 'secondary-button' : 'primary-button'} type="submit" disabled={saving}><UiIcon name="check" />{saving ? 'Guardando…' : 'Registrar nota'}</button>
                 </div>
               </div>
             </form>
