@@ -65,7 +65,7 @@ export function useAdminFinanzas() {
   /** Filtro de criticidad de Pedidos (?criticidad=critical|warning), para aterrizar desde el Resumen. */
   const [criticalityFilter, setCriticalityFilter] = useState<'critical' | 'warning' | ''>('');
 
-  // Enlaces profundos desde el Resumen: ?tab=publicidad|pedidos|gastos|caja, ?estado=<estado de
+  // Enlaces profundos desde el Resumen: ?tab=publicidad|pedidos|gastos|caja, ?boletas=1, ?estado=<estado de
   // pedido>, ?criticidad=critical|warning, ?q=<numero de pedido> (desde Notas de credito, 9-oct).
   useEffect(() => {
     const tabParam = searchParams.get('tab');
@@ -75,6 +75,7 @@ export function useAdminFinanzas() {
     } else if (tabParam === 'gastos' || tabParam === 'caja') {
       setCajaExpenseTab(tabParam);
     }
+    if (searchParams.get('boletas') === '1') setBoletasOpen(true);
     const estadoParam = searchParams.get('estado');
     if (estadoParam && (ORDER_STATUS_OPTIONS as readonly string[]).includes(estadoParam)) setSelectedStatusFilter(estadoParam);
     const criticidadParam = searchParams.get('criticidad');
