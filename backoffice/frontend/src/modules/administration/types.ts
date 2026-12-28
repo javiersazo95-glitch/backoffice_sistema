@@ -272,6 +272,9 @@ export interface RetiroAdminResponse {
   sellerFounder?: boolean;
   rut: string;
   razonSocial: string;
+  /** A quién se factura la comisión: la tienda. `rut` y `razonSocial` son del titular de la cuenta bancaria. */
+  receptorRut?: string | null;
+  receptorRazonSocial?: string | null;
   banco: string;
   tipoCuenta: string;
   numeroCuenta: string;
