@@ -12,6 +12,7 @@ import type {
   Withdrawal,
   Socio,
   SocioRequest,
+  SaldoSocio,
   OrderHistoryEvent,
 } from '@/modules/administration/types';
 
@@ -402,8 +403,6 @@ export interface PartnerWithdrawalRequestPayload {
   /** SEC-BACKEND-121: obligatoria en el backend (H17). */
   naturaleza: 'RETIRO_DE_UTILIDADES' | 'DEVOLUCION_DE_CAPITAL' | 'PRESTAMO' | 'REMUNERACION' | 'GASTO_RECHAZADO';
   amount: number;
-  balanceBefore: number;
-  balanceAfter: number;
 }
 
 export async function getPartnerWithdrawals(): Promise<Withdrawal[]> {
@@ -420,6 +419,12 @@ export async function createPartnerWithdrawal(payload: PartnerWithdrawalRequestP
 
 export async function getSocios(): Promise<Socio[]> {
   const response = await apiClient.get<Socio[]>('/administration/socios');
+  return response.data;
+}
+
+/** Quienes participan y cuanto puede retirar cada uno; es el mismo tope que aplica el servidor. */
+export async function getSaldosSocios(): Promise<SaldoSocio[]> {
+  const response = await apiClient.get<SaldoSocio[]>('/administration/socios/saldos');
   return response.data;
 }
 

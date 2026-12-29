@@ -23,6 +23,7 @@ import { DesgloseProvider, MontoInfo } from './desglose/DesgloseModal';
 import RespaldoSocioModal from './pagos/RespaldoSocioModal';
 import { CabezaVista, Antiguedad } from '@/components/vista';
 import { hoursSince } from '@/utils/age';
+import { etiquetaSocio } from './constants';
 
 
 /**
@@ -337,7 +338,7 @@ function PagoProveedoresContent() {
 
     const incompletePartners = latestPendingPartner
       .filter((w) => !w.documentoLiquidacionCompleto && !(w.documentoLiquidacionNombre && w.documentoLiquidacionTipo && w.documentoLiquidacionRut))
-      .map((w) => `Socio: ${w.beneficiary}`);
+      .map((w) => `Socio: ${etiquetaSocio(w.beneficiary)}`);
 
     const incompleteSellers = latestPendingWithdrawals
       .filter((withdrawal) => !withdrawal.documentoLiquidacionCompleto)
@@ -633,7 +634,7 @@ function PagoProveedoresContent() {
     return (
       <RecordCard
         key={`socio-${w.id}`}
-        title={w.beneficiary}
+        title={etiquetaSocio(w.beneficiary)}
         subtitle={`${w.codigoRetiro || '—'} · ${formatDate(w.date)}`}
         badge={<span className="status-pill tone-violet">Socio</span>}
         tone={isDocComplete ? 'default' : 'warning'}
@@ -656,9 +657,9 @@ function PagoProveedoresContent() {
               fecha: w.date,
               type: w.documentoLiquidacionTipo || 'Comprobante de retiro',
               rut: w.documentoLiquidacionRut || w.rut || '',
-              razonSocial: w.documentoLiquidacionRazonSocial || w.titular || w.beneficiary,
+              razonSocial: w.documentoLiquidacionRazonSocial || w.titular || etiquetaSocio(w.beneficiary),
               email: w.documentoLiquidacionEmail || w.email || '',
-              detalle: w.documentoLiquidacionDetalle || `Retiro de libre disposición socio - ${w.beneficiary}`,
+              detalle: w.documentoLiquidacionDetalle || `Retiro de libre disposición socio - ${etiquetaSocio(w.beneficiary)}`,
               iva: w.documentoLiquidacionIva != null ? String(w.documentoLiquidacionIva) : '0',
               pdfName: w.documentoLiquidacionNombre || '',
             })}
@@ -762,7 +763,7 @@ function PagoProveedoresContent() {
                           <tr key={`socio-${w.id}`}>
                             <td><strong>{w.codigoRetiro || '—'}</strong></td>
                             <td><span className="status-pill tone-violet">Socio</span></td>
-                            <td>{w.beneficiary}</td>
+                            <td>{etiquetaSocio(w.beneficiary)}</td>
                             <td>{w.rut || '—'}</td>
                             <td>{w.banco || 'Sin registrar'}</td>
                             <td>{w.tipoCuenta || '—'}</td>
@@ -783,9 +784,9 @@ function PagoProveedoresContent() {
                                     fecha: w.date,
                                     type: w.documentoLiquidacionTipo || 'Comprobante de retiro',
                                     rut: w.documentoLiquidacionRut || w.rut || '',
-                                    razonSocial: w.documentoLiquidacionRazonSocial || w.titular || w.beneficiary,
+                                    razonSocial: w.documentoLiquidacionRazonSocial || w.titular || etiquetaSocio(w.beneficiary),
                                     email: w.documentoLiquidacionEmail || w.email || '',
-                                    detalle: w.documentoLiquidacionDetalle || `Retiro de libre disposición socio - ${w.beneficiary}`,
+                                    detalle: w.documentoLiquidacionDetalle || `Retiro de libre disposición socio - ${etiquetaSocio(w.beneficiary)}`,
                                     iva: w.documentoLiquidacionIva != null ? String(w.documentoLiquidacionIva) : '0',
                                     pdfName: w.documentoLiquidacionNombre || '',
                                   })}
@@ -961,7 +962,7 @@ function PagoProveedoresContent() {
 >
   {paidPayments.map((payment) => {
     const sociosPagados = sociosDelPago(payment, partnerWithdrawals);
-    const partnerSellers = sociosPagados.map((w) => ({ name: w.beneficiary, isPartner: true }));
+    const partnerSellers = sociosPagados.map((w) => ({ name: etiquetaSocio(w.beneficiary), isPartner: true }));
     return (
       <RecordCard
         key={payment.pagoId}
@@ -1002,7 +1003,7 @@ function PagoProveedoresContent() {
                   ) : paidPayments.length > 0 ? (
                     paidPayments.map((payment) => {
                       const sociosPagados = sociosDelPago(payment, partnerWithdrawals);
-                      const partnerSellers = sociosPagados.map((w) => ({ name: w.beneficiary, isPartner: true }));
+                      const partnerSellers = sociosPagados.map((w) => ({ name: etiquetaSocio(w.beneficiary), isPartner: true }));
 
                       return (
                         <tr key={payment.pagoId}>
@@ -1217,7 +1218,7 @@ function PagoProveedoresContent() {
                         {sociosPagadosEnModal.map((w) => (
                           <tr key={`socio-modal-${w.id}`}>
                             <td style={{ padding: '8px 12px' }}><strong>{w.codigoRetiro || `SOCIO-${w.id}`}</strong></td>
-                            <td style={{ padding: '8px 12px' }}><FounderSellerName name={w.beneficiary} isPartner={true} /></td>
+                            <td style={{ padding: '8px 12px' }}><FounderSellerName name={etiquetaSocio(w.beneficiary)} isPartner={true} /></td>
                             <td style={{ padding: '8px 12px' }}><span className="status-pill tone-violet" style={{ fontSize: '11px' }}>Socio</span></td>
                             <td style={{ padding: '8px 12px' }}>{formatDate(w.date)}</td>
                             <td style={{ textAlign: 'right', padding: '8px 12px', fontWeight: 'bold' }}>{formatMoney(w.amount)}</td>
@@ -1417,7 +1418,7 @@ function PagoProveedoresContent() {
 
       {partnerDocModal && (
         <RespaldoSocioModal
-          socio={partnerDocModal.beneficiary}
+          socio={etiquetaSocio(partnerDocModal.beneficiary)}
           codigo={partnerDocModal.codigo}
           monto={partnerDocModal.monto}
           fecha={partnerDocModal.fecha}
