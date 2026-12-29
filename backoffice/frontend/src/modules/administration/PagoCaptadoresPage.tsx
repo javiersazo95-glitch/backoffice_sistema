@@ -11,6 +11,7 @@ import { formatCurrency } from '@/utils/formatters';
 import type { CapturerWithdrawal } from '@/types/capturer';
 import { downloadFile } from './utils';
 import { BCI_NOMINA_MIME_TYPE } from './constants';
+import { NominaAbierta } from './pagos/NominaAbierta';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RecordCard, RecordList, EmptyState } from '@/components/mobile';
 import { CabezaVista } from '@/components/vista';
@@ -219,6 +220,8 @@ export default function PagoCaptadoresPage() {
             <UiIcon name="calendar" /> Los pagos a captadores se procesan <strong>todos los martes</strong> en una sola ronda. Revisa cada boleta de honorarios y exporta la nómina, súbela a BCI y, cuando el banco transfiera, usa <strong>Procesar pago</strong>: marca como pagadas las solicitudes de la última nómina exportada.
           </div>
 
+          {ultimasNominasQuery.data?.captadores && payable.length > 0 && <NominaAbierta nomina={ultimasNominasQuery.data.captadores} pendientes={payable.length} de="captadores" />}
+
           <section className="table-shell">
             <div className="table-toolbar">
               <div>
@@ -227,7 +230,7 @@ export default function PagoCaptadoresPage() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span className="status-pill warning">{pending.length} por revisar</span>
-                <button className="primary-button compact-action" type="button" onClick={() => void handleExportExcel()} disabled={pending.length === 0 || exportingExcel || paymentConfigQuery.isLoading}>
+                <button className="primary-button compact-action" type="button" onClick={() => void handleExportExcel()} disabled={pending.length === 0 || payable.length > 0 || exportingExcel || paymentConfigQuery.isLoading}>
                   <UiIcon name="download" /> {exportingExcel ? 'Generando...' : 'Exportar Excel'}
                 </button>
               </div>

@@ -164,10 +164,20 @@ function nombreDesdeContentDisposition(valor: unknown): string | null {
  * campos quedan en null.
  */
 export async function generarNominaBci(tipo: TipoNominaBci): Promise<NominaBciDescargada> {
-  const response = await apiClient.post(`/administration/nominas/${tipo}`, undefined, {
-    responseType: 'blob',
-  });
+  return leerNomina(await apiClient.post(`/administration/nominas/${tipo}`, undefined, { responseType: 'blob' }), tipo);
+}
 
+/** El mismo archivo de una nomina sin pagar, por si la descarga fallo: no exporta otra. */
+export async function descargarNominaDeNuevo(nominaId: number): Promise<NominaBciDescargada> {
+  return leerNomina(await apiClient.get(`/administration/nominas/${nominaId}/archivo`, { responseType: 'blob' }), String(nominaId));
+}
+
+/** Libera los retiros de una nomina que no se subio al banco. */
+export async function anularNomina(nominaId: number, motivo: string): Promise<void> {
+  await apiClient.post(`/administration/nominas/${nominaId}/anular`, { motivo });
+}
+
+function leerNomina(response: { data: unknown; headers: unknown }, nombre: string): NominaBciDescargada {
   const headers = response.headers as Record<string, unknown>;
   // O23: sin guiones bajos ni puntos extra (instructivo BCI); el backend ya manda el nombre real.
   const fechaHoy = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -175,7 +185,7 @@ export async function generarNominaBci(tipo: TipoNominaBci): Promise<NominaBciDe
   return {
     blob: response.data as Blob,
     fileName: nombreDesdeContentDisposition(headers['content-disposition'])
-      ?? `Nomina-${tipo}-${fechaHoy}.xlsx`,
+      ?? `Nomina-${nombre}-${fechaHoy}.xlsx`,
     nominaId: typeof headers['x-nomina-id'] === 'string' ? headers['x-nomina-id'] : null,
     hash: typeof headers['x-nomina-hash'] === 'string' ? headers['x-nomina-hash'] : null,
     total: leerCabeceraNumerica(headers['x-nomina-total']),

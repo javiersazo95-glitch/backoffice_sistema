@@ -6,6 +6,7 @@ import { isAxiosError } from 'axios';
 import * as adminApi from '@/api/administration';
 import type { TipoNominaBci } from '@/api/administration';
 import { BCI_NOMINA_MIME_TYPE } from './constants';
+import { NominaAbierta } from './pagos/NominaAbierta';
 import UiIcon from '@/components/shared/UiIcon';
 import MetricCard from '@/components/shared/MetricCard';
 import FounderSellerName from '@/components/shared/FounderSellerName';
@@ -127,8 +128,9 @@ function sociosDelPago(payment: PagoProveedorResponse, partnerWithdrawals: Withd
 
 /**
  * K (8-oct): lo que "Procesar pago" marca pagado es lo pendiente que salio en la ULTIMA nomina
- * exportada de su tipo, que es el archivo que se sube a BCI. Lo pedido despues de exportar, o lo
- * retenido por suspension, queda fuera y se cuenta en `fuera` para avisarlo.
+ * exportada de su tipo, que es el archivo que se sube a BCI. Lo pedido despues de exportar queda
+ * fuera y se cuenta en `fuera` para avisarlo. Lo de una tienda suspendida despues de exportar si
+ * entra (29-dic): el banco ya lo deposito.
  */
 function calcularPagables(
   proveedoresPendientes: RetiroAdminResponse[],
@@ -137,7 +139,7 @@ function calcularPagables(
 ) {
   const idsProveedor = new Set(ultimas?.proveedores?.retiroIds ?? []);
   const idsSocio = new Set(ultimas?.socios?.retiroIds ?? []);
-  const proveedores = proveedoresPendientes.filter((w) => !w.fondosRetenidos && idsProveedor.has(w.retiroId));
+  const proveedores = proveedoresPendientes.filter((w) => idsProveedor.has(w.retiroId));
   const socios = sociosPendientes.filter((w) => idsSocio.has(Number(w.id)));
   const total = proveedores.reduce((sum, w) => sum + w.monto, 0) + socios.reduce((sum, w) => sum + w.amount, 0);
   const fechas = [ultimas?.proveedores?.generadaAt, ultimas?.socios?.generadaAt]
@@ -288,11 +290,22 @@ function PagoProveedoresContent() {
   }, [partnerWithdrawals]);
 
   // K (8-oct): lo que "Procesar pago" puede marcar pagado es lo pendiente que salio en la ultima
-  // nomina exportada. Lo pedido despues de exportar (o lo retenido) queda para el proximo pago.
+  // nomina exportada. Lo pedido despues de exportar queda para el proximo pago.
   const payable = useMemo(
     () => calcularPagables(pendingWithdrawals, pendingPartnerWithdrawals, ultimasNominas),
     [pendingWithdrawals, pendingPartnerWithdrawals, ultimasNominas],
   );
+
+  // Una nomina exportada sin pagar bloquea la siguiente de su tipo (el backend lo exige). Cuentan tambien los retenidos.
+  const abiertas = useMemo(() => {
+    const idsTiendas = new Set(ultimasNominas?.proveedores?.retiroIds ?? []);
+    const idsSocios = new Set(ultimasNominas?.socios?.retiroIds ?? []);
+    return {
+      tiendas: pendingWithdrawals.filter((w) => idsTiendas.has(w.retiroId)).length,
+      socios: pendingPartnerWithdrawals.filter((w) => idsSocios.has(Number(w.id))).length,
+    };
+  }, [pendingWithdrawals, pendingPartnerWithdrawals, ultimasNominas]);
+  const sinNadaQueExportar = (abiertas.tiendas > 0 || pendingWithdrawals.length === 0) && (abiertas.socios > 0 || pendingPartnerWithdrawals.length === 0);
 
   // Un solo pago contable agrupa retiros de proveedores y socios. El backend conserva el
   // tipo y codigo propio del socio y los vincula al mismo PAG-xxxxxx.
@@ -312,8 +325,7 @@ function PagoProveedoresContent() {
       latestPendingPartnerAll,
       refreshedNominas.data ?? ultimasNominas,
     );
-    // K (8-oct): solo lo que salio en la ultima nomina exportada. H59 fase 4: lo de una tienda
-    // suspendida tampoco (el backend tambien lo rechaza).
+    // K (8-oct): solo lo que salio en la ultima nomina exportada (el backend tambien lo exige).
     const latestPendingWithdrawals = pagables.proveedores;
     const latestPendingPartner = pagables.socios;
     if (latestPendingWithdrawals.length === 0 && latestPendingPartner.length === 0) {
@@ -425,8 +437,8 @@ function PagoProveedoresContent() {
    * pedir al backend un endpoint combinado.
    */
   const handleExportExcel = async () => {
-    const hayProveedores = pendingWithdrawals.some((w) => !w.fondosRetenidos);
-    const haySocios = pendingPartnerWithdrawals.length > 0;
+    const hayProveedores = !abiertas.tiendas && pendingWithdrawals.some((w) => !w.fondosRetenidos);
+    const haySocios = !abiertas.socios && pendingPartnerWithdrawals.length > 0;
 
     if (!hayProveedores && !haySocios) {
       alert('No hay solicitudes pendientes en el ciclo actual para exportar.');
@@ -553,6 +565,9 @@ function PagoProveedoresContent() {
             </div>
           </div>
 
+          {ultimasNominas?.proveedores && abiertas.tiendas > 0 && <NominaAbierta nomina={ultimasNominas.proveedores} pendientes={abiertas.tiendas} de="tiendas" />}
+          {ultimasNominas?.socios && abiertas.socios > 0 && <NominaAbierta nomina={ultimasNominas.socios} pendientes={abiertas.socios} de="socios" />}
+
           {/* Table Tab 1 */}
           <section className="table-shell">
             <div className="table-toolbar">
@@ -561,7 +576,7 @@ function PagoProveedoresContent() {
                 <button className="secondary-button" type="button" onClick={openConfigModal} title="Configurar la cuenta de cargo usada en el Excel de BCI">
                   <UiIcon name="settings" /> Cuenta de cargo
                 </button>
-                <button className="primary-button" type="button" onClick={handleExportExcel} disabled={(pendingWithdrawals.length === 0 && pendingPartnerWithdrawals.length === 0) || exportingExcel}>
+                <button className="primary-button" type="button" onClick={handleExportExcel} disabled={sinNadaQueExportar || exportingExcel}>
                   <UiIcon name="download" /> {exportingExcel ? 'Generando...' : 'Exportar Excel'}
                 </button>
               </div>
@@ -1337,7 +1352,7 @@ function PagoProveedoresContent() {
             {payable.fuera > 0 && (
               <div style={{ background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: '8px', padding: '10px 15px', color: '#92400e', fontSize: '13px', textAlign: 'left', lineHeight: '1.5' }}>
                 <strong>{payable.fuera} retiro(s) pendiente(s) no están en la última nómina</strong> (pedidos después de
-                exportar o retenidos por suspensión). No se pagan ahora: quedan para la próxima nómina.
+                exportar). No se pagan ahora: quedan para la próxima nómina.
               </div>
             )}
 
