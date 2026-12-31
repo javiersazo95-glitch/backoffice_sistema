@@ -279,3 +279,34 @@ tr.bo-fila-urgente { box-shadow: inset 4px 0 0 #d92d20; animation: none; }
 .bo-insignias .status-pill { min-height: 20px; padding: 0 8px; font-size: .68rem; }
 .bo-tienda-texto { display: grid; gap: .1rem; min-width: 0; }
 .bo-insignias .status-pill { white-space: nowrap; }
+
+/* Etiqueta de plan y listados con filtro de plan */
+@media (min-width: 1181px) { .seller-filter-bar--plan { grid-template-columns: minmax(200px, 1.3fr) repeat(2, minmax(130px, 160px)) repeat(2, minmax(150px, 190px)); } }
+.etiqueta-plan { display: inline-block; max-width: 100%; }
+.etiqueta-plan .badge, .insignias-cuenta .badge { border-radius: 12px; white-space: normal; text-align: left; }
+.etiqueta-plan.is-neutra .badge { border-color: #e2e8f0; background: #f1f5f9; color: #475569; }
+td .etiqueta-plan { min-width: 118px; }
+.aviso-cancelacion-plan { display: flex; align-items: flex-start; gap: .6rem; padding: .7rem .9rem; border: 1px solid #fed7aa; border-radius: 12px; background: #fff7ed; color: #7c2d12; font-size: 13px; }
+.aviso-cancelacion-plan .ui-icon { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; }
+.aviso-cancelacion-plan p { display: grid; gap: .15rem; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.insignias-cuenta { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.compradores-table .insignias-cuenta { max-width: 105px; }
+.compradores-table th { white-space: normal; }
+
+/* Compras de los compradores */
+.compra-tiendas { display: grid; gap: .5rem; min-width: 0; }
+.compra-tiendas > div { display: grid; gap: .1rem; justify-items: start; min-width: 0; }
+.compra-tiendas ul { margin: 0; padding: 0; list-style: none; color: #475569; font-size: 12px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+.compra-tiendas summary { color: #475569; font-size: 12px; cursor: pointer; }
+.compras-table .profile-inline-link, .compra-tiendas .profile-inline-link { text-align: left; overflow-wrap: anywhere; }
+.ficha-comprador-tabs.module-tabs button { padding: 0 9px; }
+/* La última columna no son acciones: fija taparía a las del medio. */
+.table-wrap > table.sin-columna-fija th:last-child, .table-wrap > table.sin-columna-fija td:last-child { position: static; box-shadow: none; }
+.compras-table.is-ficha { min-width: 620px; }
+.compras-table .badge { border-radius: 12px; white-space: normal; }
+
+/* La columna de la ficha no se sale del marco: lo que no cabe se acomoda dentro. */
+.seller-profile-main { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+@media (max-width: 1420px) {
+  .seller-profile-main > .seller-profile-content-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "documents" "retiros" "sales" "activity"; }
+}

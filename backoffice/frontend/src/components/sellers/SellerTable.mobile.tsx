@@ -2,10 +2,11 @@ import { type SellerResponse, type SellerCancellationRate } from '@/types/seller
 import CancellationRateCell from './CancellationRateCell';
 import type { ImpactMediation } from '@/types/cases';
 import Badge from '@/components/shared/Badge';
+import EtiquetaPlan from '@/components/shared/EtiquetaPlan';
 import UiIcon from '@/components/shared/UiIcon';
 import FounderSellerName from '@/components/shared/FounderSellerName';
 import { SellerExpandedContent } from './SellerExpandedRow';
-import { getSellerOperationalStatus, getSellerPlanBadge, getSellerStatusLabel, getSellerStatusTone } from './status';
+import { getSellerOperationalStatus, getSellerStatusLabel, getSellerStatusTone } from './status';
 import { formatDate } from '@/utils/formatters';
 import { resolveProfileImageUrl } from '@/api/client';
 import type { ResumenTiendaAcceso } from '@/api/accesoAsistido';
@@ -70,11 +71,9 @@ export function SellerCardList({
               leading={<CardAvatar src={photo} name={seller.storeName} />}
               title={<FounderSellerName name={seller.storeName} founder={seller.founder} />}
               subtitle={`${seller.rut} · ${seller.city}`}
-              badge={<>
-                <Badge text={getSellerStatusLabel(status)} variant={getSellerStatusTone(status)} />
-                {getSellerPlanBadge(seller) && <Badge {...getSellerPlanBadge(seller)!} />}
-              </>}
+              badge={<Badge text={getSellerStatusLabel(status)} variant={getSellerStatusTone(status)} />}
               meta={[
+                ...(seller.plan ? [{ label: 'Plan', value: <EtiquetaPlan plan={seller.plan} />, wide: true }] : []),
                 { label: 'Reportes', value: seller.pendingReceipts },
                 { label: 'Mediaciones', value: sellerMediations.length },
                 { label: 'Ingreso', value: seller.lastActivityAt ? formatDate(seller.lastActivityAt) : 'Sin fecha' },

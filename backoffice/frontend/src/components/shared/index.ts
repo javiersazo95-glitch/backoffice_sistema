@@ -18,3 +18,4 @@ export { default as ModalField } from './ModalField';
 export { default as NoteHistoryItem } from './NoteHistoryItem';
 export { default as DocumentPreview } from './DocumentPreview';
 export { default as AccesoCuenta } from './AccesoCuenta';
+export { default as EtiquetaPlan, AvisoCancelacionPlan } from './EtiquetaPlan';

@@ -24,7 +24,7 @@ más comunes, paso a paso.
 
 5. [Resumen de Confianza](#5-resumen-de-confianza)
 6. [Validaciones](#6-validaciones)
-7. [Vendedores](#7-vendedores)
+7. [Vendedores, compradores, talleres y automotoras](#7-vendedores-compradores-talleres-y-automotoras)
 8. [Mediaciones](#8-mediaciones)
 9. [Captadores](#9-captadores)
 10. [Cumplimiento tributario](#10-cumplimiento-tributario)
@@ -325,15 +325,19 @@ El paso a paso está en [F1](#f1-aprobar-una-tienda) y [F2](#f2-pedir-una-correc
 - Se revisan en **Inspección de Anuncio en el Mural**.
 - **Aprobar y publicar en Mural** o **Rechazar publicación** con motivo. El autor puede apelar.
 
-## 7. Vendedores
+## 7. Vendedores, compradores, talleres y automotoras
 
-Lista las tiendas **aprobadas**. Las suspendidas están en Mediaciones → Bloqueos, y aquí no se
+El menú **Vendedores y talleres** tiene cinco pestañas: **Vendedores**, **Compradores** (§7.2),
+**Talleres**, **Automotoras** y **Peticiones de reel**. En las cuatro primeras se ve el plan de cada
+cuenta (§7.3) y desde su ficha se le puede reiniciar la contraseña (§7.4).
+
+**Vendedores** lista las tiendas **aprobadas**. Las suspendidas están en Mediaciones → Bloqueos, y aquí no se
 aprueba ninguna.
 
 - **Tarjetas:** **Vendedores activos**, **Con mediación activa**, **Reportes** y **Cancelan
   demasiado**. Esta última es solo para revisar: nadie se suspende por eso.
 - **Columnas:**
-  - tienda (con corona si es Fundador), RUT, ciudad y estado de cuenta;
+  - tienda (con corona si es Fundador), RUT, ciudad, estado de cuenta y plan;
   - reportes, mediaciones;
   - **Cancelaciones 90d**: al pulsarla muestra cada cancelación con su motivo.
 - **Acciones de cada fila:**
@@ -407,6 +411,81 @@ Al vencer o terminar, el vendedor recibe un resumen con lo creado y los precios 
 
 **Historial:** la pestaña **Historial** del mismo modal lista cada acceso con operador, nivel,
 duración y cada repuesto creado o precio cambiado.
+
+### 7.2 Compradores y sus compras
+
+La pestaña **Compradores** tiene dos vistas.
+
+**Compradores:** todas las cuentas que compran.
+
+- **Tarjetas:** **Compradores**, **Con plan**, **Cancelaron su plan** y **Suspendidos**.
+- **Filtros:** nombre, correo o teléfono; fecha de ingreso; estado de la cuenta y plan.
+- **Columnas:** plan, estado, pedidos, gasto (lo pagado menos lo devuelto), última compra, reportes
+  que recibió, mediaciones e ingreso. **Bloqueada por intentos** se explica en §7.4.
+
+**Compras:** todas las compras del sistema, las más nuevas primero.
+
+- Cada fila muestra fecha, código, comprador, tienda y productos, total, estado del pedido y del pago.
+  Al pulsar el comprador o la tienda se abre su ficha.
+- Si una compra tiene varias tiendas, cada una muestra su monto y el estado de su envío.
+- **Pagado** es la compra que la tienda aún no confirma: en Administración → Pedidos aparece como
+  **Pendiente**.
+- Las compras que nunca se pagaron solo aparecen al filtrar por **Sin pagar**.
+
+**Ficha del comprador:** pestañas **Resumen**, **Compras**, **Mediaciones**, **Reportes**, **Soporte** y
+**Plan y acceso** (plan, contraseña e historial de suspensiones).
+
+**Suspender un comprador:** en su ficha, **Suspender comprador**.
+
+1. Elegir la **Duración**: de 3 días a 3 meses, o sin fecha de término.
+2. Escribir el **Motivo** (entre 5 y 300 caracteres). Le llega por correo y notificación.
+3. Pulsar **Suspender comprador**.
+
+Mientras dura no puede comprar, cotizar ni escribir en la Comunidad, pero sigue viendo sus pedidos.
+Para levantarla antes, **Reactivar comprador**, también con un motivo.
+
+> **Ojo:** si tiene una mediación abierta no se puede suspender desde la ficha. Hay que hacerlo desde
+> ese caso.
+
+### 7.3 El plan de cada cuenta
+
+La etiqueta de plan sale en los listados y en las fichas:
+
+| Etiqueta | Qué significa |
+|---|---|
+| Medio · se renueva en 12 días | Paga su plan; ese día se cobra de nuevo |
+| Básico · gratis 8 días más | Está en sus días sin pagar |
+| Básico · cancelado, termina en 5 días | Canceló y lo usa hasta esa fecha; después pasa al Gratis |
+| Medio · pago pendiente, vence en 3 días | Falló el cobro y tiene plazo para pagar |
+| Medio · cobro en pausa | No se le está cobrando |
+| Gratis | Plan sin mensualidad |
+| Gratis · canceló el 3 ene 2027 | Tuvo un plan y lo canceló |
+| Condiciones anteriores / Igual que antes, 12 días más | Sigue como antes de los planes |
+| Por activar | Aún no elige su plan |
+| En baja | Pidió dejar la plataforma |
+| Planes sin encender | Los planes de ese perfil todavía no funcionan |
+
+- **Sin pago nadie se oculta:** si vence el plazo, la tienda o el taller pasa al Gratis y sigue
+  visible. **Dar plazo** le suma días para pagar sin perder su plan, y también sirve si aún tiene
+  plazo.
+- **Quién canceló:** filtro de plan → **Cancelados**. Incluye a quienes aún usan lo que pagaron y a
+  quienes ya pasaron al Gratis. En la ficha se ve cuándo canceló, el motivo y hasta cuándo lo usa.
+
+### 7.4 No puede entrar: contraseña y cuentas bloqueadas
+
+Las fichas de tienda, taller, automotora y comprador tienen **Acceso de la cuenta**. En la del
+comprador está en la pestaña **Plan y acceso**.
+
+- **Cuenta bloqueada por intentos fallidos:** alguien escribió mal la contraseña demasiadas veces. La
+  ficha dice desde cuándo. No es una suspensión.
+- **Reiniciar contraseña** le manda a su dueño un enlace para crear una nueva:
+  1. Confirmar que quien lo pide es el dueño de la cuenta.
+  2. Pulsar **Reiniciar contraseña** y escribir el motivo (entre 5 y 200 caracteres). Queda en la
+     auditoría.
+  3. Pulsar **Enviar enlace**. Llega al correo de la cuenta y dura 1 hora.
+- Al usar el enlace, la cuenta se desbloquea y se cierran sus sesiones. El equipo nunca ve el enlace ni
+  la contraseña.
+- Si el botón está apagado, la cuenta no tiene contraseña: entra con Google o todavía no la crea.
 
 ## 8. Mediaciones
 
@@ -1427,6 +1506,14 @@ No dejan avisos al equipo, pero explican por qué algunas cosas cambian solas.
 **Una tienda no aparece en Vendedores.**
 - Vendedores solo muestra tiendas aprobadas.
 - Si está en revisión, búscala en Validaciones; si está suspendida, en Mediaciones → Bloqueos.
+
+**Una persona dice que no puede entrar a su cuenta.**
+- Abre su ficha en Vendedores y talleres y revisa **Acceso de la cuenta**: dice si está bloqueada por
+  intentos fallidos.
+- Pulsa **Reiniciar contraseña** (§7.4).
+
+**No encuentro una compra en Compradores → Compras.**
+- Si nunca se pagó, filtra por **Sin pagar**.
 
 **La tabla de En liquidación no muestra todas las ventas de un retiro.**
 - Cambia el **Rango activo** a **Todo**.

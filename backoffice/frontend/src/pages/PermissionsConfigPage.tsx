@@ -11,7 +11,7 @@ import * as foundersApi from '@/api/founders';
 import * as capturersApi from '@/api/capturers';
 import { getResumenPlanes } from '@/api/planes';
 import Badge from '@/components/shared/Badge';
-import { ESTADOS_PLAN } from '@/utils/planes';
+import { estadoPlanTienda } from '@/utils/planes';
 import { abrirFichaTienda } from '@/utils/fichas';
 import type { BackofficeArea, BackofficePermission, BackofficePermissionSlot } from '@/types/auth';
 
@@ -653,13 +653,14 @@ export default function PermissionsConfigPage() {
 
             {resumenPlanes ? (
               <>
-                <section className="seller-profile-metric-strip" style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }} aria-label="Resumen de planes">
+                <section className="seller-profile-metric-strip" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }} aria-label="Resumen de planes">
                   {([
                     ['Cupo gratis usado', `${resumenPlanes.cupoUsado} de ${resumenPlanes.cupoTotal}`],
                     ['Por activar', resumenPlanes.porActivar],
                     ['En período gratis', resumenPlanes.enGratis],
                     ['Al día', resumenPlanes.alDia],
-                    ['Con deuda', resumenPlanes.conDeuda],
+                    ['Pago pendiente', resumenPlanes.conDeuda],
+                    ['Plan Gratis', resumenPlanes.planGratis ?? '—'],
                     ['Por facturar', resumenPlanes.porFacturar],
                   ] as const).map(([titulo, valor]) => (
                     <div key={titulo} style={{ display: 'grid', gap: 4, padding: '12px 14px', cursor: titulo === 'Por facturar' ? 'pointer' : undefined }}
@@ -707,7 +708,9 @@ export default function PermissionsConfigPage() {
                   <option value="POR_ACTIVAR">Por activar</option>
                   <option value="EN_GRATIS">En período gratis</option>
                   <option value="AL_DIA">Al día</option>
-                  <option value="CON_DEUDA">Con deuda</option>
+                  <option value="CON_DEUDA">Pago pendiente</option>
+                  <option value="CANCELADO">Cancelados</option>
+                  <option value="PLAN_GRATIS">Plan Gratis</option>
                   <option value="ANTERIOR">Condiciones anteriores</option>
                 </select>
               </label>
@@ -722,7 +725,7 @@ export default function PermissionsConfigPage() {
                   <td><button type="button" className="profile-inline-link" style={{ margin: 0, padding: 0 }} title="Abrir la ficha de la tienda"
                     onClick={() => abrirFichaTienda(seller.sellerId)}><strong>{seller.storeName}</strong></button><br /><span className="muted">{seller.userName}</span></td>
                   <td>{seller.email}</td><td>{new Date(seller.registeredAt).toLocaleDateString('es-CL')}</td>
-                  <td>{seller.planEstado ? <Badge text={ESTADOS_PLAN[seller.planEstado].etiqueta} variant={ESTADOS_PLAN[seller.planEstado].color || seller.planEstado} /> : '—'}</td>
+                  <td>{seller.planEstado ? <Badge text={estadoPlanTienda(seller.planEstado).etiqueta} variant={estadoPlanTienda(seller.planEstado).color || seller.planEstado} /> : '—'}</td>
                   <td>{seller.founder ? `${seller.founderDays} días` : '—'}</td>
                   <td>{seller.founder && seller.founderUntil ? (
                     <>

@@ -1,7 +1,23 @@
 import apiClient from './client';
 
 export type EstadoPlan =
-  | 'ANTERIOR' | 'POR_ACTIVAR' | 'EN_GRATIS' | 'AL_DIA' | 'CON_DEUDA' | 'CON_PLAZO' | 'EN_PAUSA' | 'EN_BAJA';
+  | 'ANTERIOR' | 'PLAN_GRATIS' | 'POR_ACTIVAR' | 'EN_GRATIS' | 'AL_DIA' | 'CON_DEUDA' | 'CON_PLAZO' | 'EN_PAUSA' | 'EN_BAJA';
+
+/** Estado de la etiqueta de plan, igual para tiendas, talleres, automotoras y compradores. */
+export type EstadoEtiquetaPlan =
+  | 'SIN_COBRO' | 'CONDICIONES_ANTERIORES' | 'POR_ACTIVAR' | 'GRATIS' | 'PRUEBA' | 'AL_DIA' | 'CANCELADO' | 'IMPAGO' | 'PAUSADO' | 'EN_BAJA';
+
+/** El plan de una cuenta en una línea (`EtiquetaPlanDTO`). Un servidor antiguo no lo manda. */
+export interface EtiquetaPlanCuenta {
+  estado: EstadoEtiquetaPlan;
+  planCodigo?: string | null;
+  planNombre?: string | null;
+  /** Según el estado: próximo cobro, último día con el plan, fin del plazo para pagar o de los días iguales. */
+  fecha?: string | null;
+  dias?: number | null;
+  canceladaAt?: string | null;
+  cancelacionMotivo?: string | null;
+}
 
 export interface CobroPlan {
   id: number;
@@ -43,6 +59,8 @@ export interface ResumenPlanes {
   enGratis: number;
   alDia: number;
   conDeuda: number;
+  /** Tiendas en el plan Gratis; no llega de un servidor antiguo. */
+  planGratis?: number;
   /** Cobros pagados a los que aún falta emitirles su factura o boleta. */
   porFacturar: number;
 }

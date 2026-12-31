@@ -1,3 +1,4 @@
+import type { EtiquetaPlanCuenta } from '@/api/planes';
 import type { ReportResponse } from './report';
 
 /** Estado de la acreditacion del taller (RT_servicio_automotriz.estado). */
@@ -25,6 +26,7 @@ export interface WorkshopSummary {
   calificacion?: number | null;
   createdAt?: string;
   ultimaActividad?: string;
+  plan?: EtiquetaPlanCuenta | null;
 }
 
 /** Diagnostico privado o comentario publico que el taller dejo en una falla automotriz. */

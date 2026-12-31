@@ -8,6 +8,7 @@ import AreaHomeShortcut from '@/components/shared/AreaHomeShortcut';
 import MetricCard from '@/components/shared/MetricCard';
 import Notice from '@/components/shared/Notice';
 import Badge from '@/components/shared/Badge';
+import EtiquetaPlan from '@/components/shared/EtiquetaPlan';
 import UiIcon from '@/components/shared/UiIcon';
 import Pagination from '@/components/shared/Pagination';
 import { CardAvatar, EmptyState, FilterSheet, FilterTrigger, RecordCard, RecordList } from '@/components/mobile';
@@ -15,6 +16,7 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { countActiveFilters } from '@/utils/filters';
 import { formatCurrency, formatDate } from '@/utils/formatters';
 import { PAGE_SIZES } from '@/utils/constants';
+import { FILTROS_PLAN, TODOS_LOS_PLANES, pasaFiltroPlan } from '@/utils/etiquetaPlan';
 import { abrirFichaAutomotora } from '@/utils/fichas';
 import { WORKSHOP_STATUS_OPTIONS, getWorkshopStatusLabel, getWorkshopStatusTone } from '@/components/workshops/status';
 import type { DealerProfileTab } from './DealerProfile';
@@ -35,6 +37,7 @@ export default function DealersPage() {
   const isMobile = useIsMobile();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState(ALL);
+  const [plan, setPlan] = useState<string>(TODOS_LOS_PLANES);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [page, setPage] = useState(0);
@@ -50,6 +53,7 @@ export default function DealersPage() {
     return dealers.filter((d) => {
       const a = d.automotora;
       if (status !== ALL && a.estado !== status) return false;
+      if (!pasaFiltroPlan(d.plan, plan)) return false;
       if (q && ![a.nombreFantasia, a.razonSocial, a.rutEmpresa, a.responsable, a.email, a.comuna, a.region]
         .some((v) => (v ?? '').toLowerCase().includes(q))) return false;
       if (from != null || to != null) {
@@ -60,7 +64,7 @@ export default function DealersPage() {
       }
       return true;
     });
-  }, [dealers, search, status, startDate, endDate]);
+  }, [dealers, search, status, plan, startDate, endDate]);
 
   const pageSize = PAGE_SIZES.SELLERS;
   const totalPages = Math.ceil(filtered.length / pageSize);
@@ -80,7 +84,7 @@ export default function DealersPage() {
     setPage(0);
   };
   const open = (fila: DealerTracking, tab?: DealerProfileTab) => abrirFichaAutomotora(fila.automotora.id, tab);
-  const activeFilters = countActiveFilters({ startDate, endDate, status }, { status: ALL });
+  const activeFilters = countActiveFilters({ startDate, endDate, status, plan }, { status: ALL, plan: TODOS_LOS_PLANES });
 
   const statusSelect = (
     <select className="select" value={status} onChange={(e) => update(setStatus)(e.target.value)} aria-label="Estado de la automotora">
@@ -88,6 +92,12 @@ export default function DealersPage() {
       {WORKSHOP_STATUS_OPTIONS.filter((o) => o.value !== 'SIN_SOLICITUD').map((option) => (
         <option key={option.value} value={option.value}>{option.label}</option>
       ))}
+    </select>
+  );
+
+  const planSelect = (
+    <select className="select" value={plan} onChange={(e) => update(setPlan)(e.target.value)} aria-label="Plan de la automotora">
+      {FILTROS_PLAN.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>
   );
 
@@ -118,20 +128,21 @@ export default function DealersPage() {
           {isMobile ? (
             <>
               <div className="mb-filter-row">
-                <input className="input" type="search" value={search} onChange={(e) => update(setSearch)(e.target.value)}
+                <input className="input" type="search" maxLength={100} value={search} onChange={(e) => update(setSearch)(e.target.value)}
                   placeholder="Buscar automotora, RUT, comuna…" aria-label="Buscar automotoras" />
                 <FilterTrigger count={activeFilters} onClick={() => setSheetOpen(true)} />
               </div>
               <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Filtrar automotoras" activeCount={activeFilters}
-                onClear={() => { setStartDate(''); setEndDate(''); setStatus(ALL); setPage(0); }}>
+                onClear={() => { setStartDate(''); setEndDate(''); setStatus(ALL); setPlan(TODOS_LOS_PLANES); setPage(0); }}>
                 <label>Desde<input className="input" type="date" value={startDate} onChange={(e) => update(setStartDate)(e.target.value)} /></label>
                 <label>Hasta<input className="input" type="date" value={endDate} onChange={(e) => update(setEndDate)(e.target.value)} /></label>
                 <label>Estado{statusSelect}</label>
+                <label>Plan{planSelect}</label>
               </FilterSheet>
             </>
           ) : (
-            <div className="seller-filter-bar">
-              <input className="input" type="search" value={search} onChange={(e) => update(setSearch)(e.target.value)}
+            <div className="seller-filter-bar seller-filter-bar--plan">
+              <input className="input" type="search" maxLength={100} value={search} onChange={(e) => update(setSearch)(e.target.value)}
                 placeholder="Buscar por automotora, razón social, RUT, responsable o comuna..." />
               <label className="seller-filter-date-label">
                 <span>Desde</span>
@@ -142,6 +153,7 @@ export default function DealersPage() {
                 <input className="input" type="date" value={endDate} onChange={(e) => update(setEndDate)(e.target.value)} aria-label="Fecha fin" />
               </label>
               {statusSelect}
+              {planSelect}
             </div>
           )}
 
@@ -158,6 +170,7 @@ export default function DealersPage() {
                   subtitle={`${fila.automotora.rutEmpresa ?? 'Sin RUT'} · ${location(fila)}`}
                   badge={<Badge text={getWorkshopStatusLabel(fila.automotora.estado)} variant={getWorkshopStatusTone(fila.automotora.estado)} />}
                   meta={[
+                    ...(fila.plan ? [{ label: 'Plan', value: <EtiquetaPlan plan={fila.plan} />, wide: true }] : []),
                     { label: 'Avisos activos', value: fila.avisosActivos },
                     { label: 'Vendidos', value: fila.vendidos },
                     { label: 'Reportes', value: fila.reportes },
@@ -182,7 +195,7 @@ export default function DealersPage() {
               <table className="workshop-table">
                 <thead>
                   <tr>
-                    <th>Automotora</th><th>RUT</th><th>Comuna</th><th>Estado</th><th>Avisos activos</th><th>Pausados</th>
+                    <th>Automotora</th><th>RUT</th><th>Comuna</th><th>Estado</th><th>Plan</th><th>Avisos activos</th><th>Pausados</th>
                     <th>Vendidos</th><th>Reportes</th><th>Tiendita</th><th>Ingreso</th><th className="col-actions">Acciones</th>
                   </tr>
                 </thead>
@@ -204,6 +217,7 @@ export default function DealersPage() {
                       <td style={{ whiteSpace: 'nowrap' }}>{fila.automotora.rutEmpresa ?? '—'}</td>
                       <td>{fila.automotora.comuna || 'Sin comuna'}</td>
                       <td><Badge text={getWorkshopStatusLabel(fila.automotora.estado)} variant={getWorkshopStatusTone(fila.automotora.estado)} /></td>
+                      <td><EtiquetaPlan plan={fila.plan} /></td>
                       <td>{fila.avisosActivos}</td>
                       <td>{fila.avisosPausados}</td>
                       <td>{fila.vendidos}</td>
@@ -227,7 +241,7 @@ export default function DealersPage() {
                       </td>
                     </tr>
                   )) : (
-                    <tr><td colSpan={11}><span className="row-sub">No hay automotoras que coincidan con la búsqueda.</span></td></tr>
+                    <tr><td colSpan={12}><span className="row-sub">No hay automotoras que coincidan con la búsqueda.</span></td></tr>
                   )}
                 </tbody>
               </table>

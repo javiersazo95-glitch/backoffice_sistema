@@ -2,11 +2,12 @@ import { Fragment } from 'react';
 import { type SellerResponse, type SellerCancellationRate } from '@/types/seller';
 import type { ImpactMediation } from '@/types/cases';
 import Badge from '@/components/shared/Badge';
+import EtiquetaPlan from '@/components/shared/EtiquetaPlan';
 import UiIcon from '@/components/shared/UiIcon';
 import FounderSellerName from '@/components/shared/FounderSellerName';
 import SellerExpandedRow from './SellerExpandedRow';
 import CancellationRateCell from './CancellationRateCell';
-import { getSellerOperationalStatus, getSellerPlanBadge, getSellerStatusLabel, getSellerStatusTone } from './status';
+import { getSellerOperationalStatus, getSellerStatusLabel, getSellerStatusTone } from './status';
 import { formatDate } from '@/utils/formatters';
 import { resolveProfileImageUrl } from '@/api/client';
 import type { ResumenTiendaAcceso } from '@/api/accesoAsistido';
@@ -63,7 +64,7 @@ export default function SellerTable({
               <th>Tienda</th>
               <th>RUT</th>
               <th>Ciudad</th>
-              <th>ESTADO DE CUENTA</th>
+              <th>Estado y plan</th>
               <th>Reportes</th>
               <th>Fecha de ingreso</th>
               <th>Mediaciones</th>
@@ -110,9 +111,7 @@ export default function SellerTable({
                           text={getSellerStatusLabel(getSellerOperationalStatus(seller))}
                           variant={getSellerStatusTone(getSellerOperationalStatus(seller))}
                         />
-                        {getSellerPlanBadge(seller) && (
-                          <span className="row-sub"><Badge {...getSellerPlanBadge(seller)!} /></span>
-                        )}
+                        {seller.plan && <div style={{ marginTop: 4 }}><EtiquetaPlan plan={seller.plan} /></div>}
                       </td>
                       <td>{seller.pendingReceipts}</td>
                       <td>{seller.lastActivityAt ? formatDate(seller.lastActivityAt) : 'Sin fecha'}</td>

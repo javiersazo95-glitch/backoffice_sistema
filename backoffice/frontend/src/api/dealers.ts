@@ -2,6 +2,7 @@ import apiClient from './client';
 import { getValidationDocument, previewDocument, saveDocument } from './capturers';
 import type { ReportResponse } from '@/types/report';
 import type { CompraExtra } from './pedidosCuenta';
+import type { EtiquetaPlanCuenta } from './planes';
 
 /** Expediente de una automotora (`AutomotoraDTOs.Respuesta` del backend, `/api/v1/sellers/dealers`). */
 export type DealerStatus = 'SIN_SOLICITUD' | 'PENDIENTE' | 'POR_CORREGIR' | 'APROBADO' | 'RECHAZADO' | 'SUSPENDIDO';
@@ -75,6 +76,7 @@ export interface DealerTracking {
   montoTiendita: number;
   createdAt: string | null;
   ultimaActividad: string | null;
+  plan?: EtiquetaPlanCuenta | null;
 }
 
 export interface DealerFleetAd {

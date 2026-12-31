@@ -8,6 +8,7 @@ import AreaHomeShortcut from '@/components/shared/AreaHomeShortcut';
 import MetricCard from '@/components/shared/MetricCard';
 import Notice from '@/components/shared/Notice';
 import Badge from '@/components/shared/Badge';
+import EtiquetaPlan from '@/components/shared/EtiquetaPlan';
 import UiIcon from '@/components/shared/UiIcon';
 import Pagination from '@/components/shared/Pagination';
 import { CardAvatar, EmptyState, FilterSheet, FilterTrigger, RecordCard, RecordList } from '@/components/mobile';
@@ -15,6 +16,7 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { countActiveFilters } from '@/utils/filters';
 import { formatDate } from '@/utils/formatters';
 import { PAGE_SIZES } from '@/utils/constants';
+import { FILTROS_PLAN, TODOS_LOS_PLANES, pasaFiltroPlan } from '@/utils/etiquetaPlan';
 import type { WorkshopSummary } from '@/types/workshop';
 import type { WorkshopProfileTab } from './WorkshopProfileModal';
 import { abrirFichaTaller } from '@/utils/fichas';
@@ -35,6 +37,7 @@ export default function WorkshopsPage() {
   const isMobile = useIsMobile();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState(ALL);
+  const [plan, setPlan] = useState<string>(TODOS_LOS_PLANES);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [page, setPage] = useState(0);
@@ -52,6 +55,7 @@ export default function WorkshopsPage() {
     const to = endDate ? new Date(endDate).getTime() + 86_400_000 : null;
     return workshops.filter((w) => {
       if (status !== ALL && w.estado !== status) return false;
+      if (!pasaFiltroPlan(w.plan, plan)) return false;
       if (q && ![w.nombreNegocio, w.rut, w.responsable, w.email, w.comuna, w.region].some((v) => (v ?? '').toLowerCase().includes(q))) return false;
       if (from != null || to != null) {
         const created = new Date(w.createdAt ?? '').getTime();
@@ -61,7 +65,7 @@ export default function WorkshopsPage() {
       }
       return true;
     });
-  }, [workshops, search, status, startDate, endDate]);
+  }, [workshops, search, status, plan, startDate, endDate]);
 
   const pageSize = PAGE_SIZES.SELLERS;
   const totalPages = Math.ceil(filtered.length / pageSize);
@@ -80,12 +84,18 @@ export default function WorkshopsPage() {
     setPage(0);
   };
   const open = (workshop: WorkshopSummary, tab: WorkshopProfileTab = 'reportes') => abrirFichaTaller(workshop.id, tab);
-  const activeFilters = countActiveFilters({ startDate, endDate, status }, { status: ALL });
+  const activeFilters = countActiveFilters({ startDate, endDate, status, plan }, { status: ALL, plan: TODOS_LOS_PLANES });
 
   const statusSelect = (
     <select className="select" value={status} onChange={(e) => update(setStatus)(e.target.value)} aria-label="Estado del taller">
       <option value={ALL}>Todos los talleres</option>
       {WORKSHOP_STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+  );
+
+  const planSelect = (
+    <select className="select" value={plan} onChange={(e) => update(setPlan)(e.target.value)} aria-label="Plan del taller">
+      {FILTROS_PLAN.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>
   );
 
@@ -118,7 +128,7 @@ export default function WorkshopsPage() {
           {isMobile ? (
             <>
               <div className="mb-filter-row">
-                <input className="input" type="search" value={search} onChange={(e) => update(setSearch)(e.target.value)}
+                <input className="input" type="search" maxLength={100} value={search} onChange={(e) => update(setSearch)(e.target.value)}
                   placeholder="Buscar taller, RUT, comuna…" aria-label="Buscar talleres" />
                 <FilterTrigger count={activeFilters} onClick={() => setSheetOpen(true)} />
               </div>
@@ -127,16 +137,17 @@ export default function WorkshopsPage() {
                 onClose={() => setSheetOpen(false)}
                 title="Filtrar talleres"
                 activeCount={activeFilters}
-                onClear={() => { setStartDate(''); setEndDate(''); setStatus(ALL); setPage(0); }}
+                onClear={() => { setStartDate(''); setEndDate(''); setStatus(ALL); setPlan(TODOS_LOS_PLANES); setPage(0); }}
               >
                 <label>Desde<input className="input" type="date" value={startDate} onChange={(e) => update(setStartDate)(e.target.value)} /></label>
                 <label>Hasta<input className="input" type="date" value={endDate} onChange={(e) => update(setEndDate)(e.target.value)} /></label>
                 <label>Estado{statusSelect}</label>
+                <label>Plan{planSelect}</label>
               </FilterSheet>
             </>
           ) : (
-            <div className="seller-filter-bar">
-              <input className="input" type="search" value={search} onChange={(e) => update(setSearch)(e.target.value)}
+            <div className="seller-filter-bar seller-filter-bar--plan">
+              <input className="input" type="search" maxLength={100} value={search} onChange={(e) => update(setSearch)(e.target.value)}
                 placeholder="Buscar por taller, RUT, responsable o comuna..." />
               <label className="seller-filter-date-label">
                 <span>Desde</span>
@@ -147,6 +158,7 @@ export default function WorkshopsPage() {
                 <input className="input" type="date" value={endDate} onChange={(e) => update(setEndDate)(e.target.value)} aria-label="Fecha fin" />
               </label>
               {statusSelect}
+              {planSelect}
             </div>
           )}
 
@@ -165,6 +177,7 @@ export default function WorkshopsPage() {
                   subtitle={`${workshop.rut} · ${workshopLocation(workshop)}`}
                   badge={<Badge text={getWorkshopStatusLabel(workshop.estado)} variant={getWorkshopStatusTone(workshop.estado)} />}
                   meta={[
+                    ...(workshop.plan ? [{ label: 'Plan', value: <EtiquetaPlan plan={workshop.plan} />, wide: true }] : []),
                     { label: 'Reportes', value: workshop.reportes },
                     { label: 'Diagnósticos', value: workshop.diagnosticos },
                     { label: 'Comentarios', value: workshop.comentarios },
@@ -200,6 +213,7 @@ export default function WorkshopsPage() {
                     <th>RUT</th>
                     <th>Comuna</th>
                     <th>Estado</th>
+                    <th>Plan</th>
                     <th>Reportes</th>
                     <th title="Diagnósticos / comentarios en fallas automotrices">Diag. / coment.</th>
                     <th>Necesidades</th>
@@ -226,6 +240,7 @@ export default function WorkshopsPage() {
                       <td style={{ whiteSpace: 'nowrap' }}>{workshop.rut}</td>
                       <td>{workshop.comuna || 'Sin comuna'}</td>
                       <td><Badge text={getWorkshopStatusLabel(workshop.estado)} variant={getWorkshopStatusTone(workshop.estado)} /></td>
+                      <td><EtiquetaPlan plan={workshop.plan} /></td>
                       <td>{workshop.reportes}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>{workshop.diagnosticos} / {workshop.comentarios}</td>
                       <td>{workshop.necesidades}</td>
@@ -247,7 +262,7 @@ export default function WorkshopsPage() {
                     </tr>
                   )) : (
                     <tr>
-                      <td colSpan={10}><span className="row-sub">No hay talleres que coincidan con la búsqueda.</span></td>
+                      <td colSpan={11}><span className="row-sub">No hay talleres que coincidan con la búsqueda.</span></td>
                     </tr>
                   )}
                 </tbody>

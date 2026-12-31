@@ -16,6 +16,8 @@ export const PALABRAS: Record<string, [string, string]> = {
   apelacion: ['Apelación', 'La solicitud de una cuenta suspendida para que se revise de nuevo la sanción.'],
   validacion: ['Validación', 'La revisión de los documentos de una tienda, taller o automotora para dejarla verificada.'],
   captador: ['Captador', 'Una persona externa que trae tiendas a RepuesTop y recibe una comisión por ello.'],
+  etiquetaPlan: ['Etiqueta de plan', 'Dice qué plan tiene la cuenta y cuánto falta para que se renueve, termine o venza el plazo para pagar.'],
+  cuentaBloqueada: ['Cuenta bloqueada por intentos', 'Alguien escribió mal la contraseña muchas veces. Se desbloquea cuando su dueño crea una nueva con el enlace de «Reiniciar contraseña».'],
   suspension: ['Suspensión', 'Bloqueo temporal de una cuenta. Puede o no permitir apelar.'],
 };
 
@@ -33,7 +35,7 @@ export const GUIAS: Record<string, Guia> = {
   'conf-resumen': G('Resumen de confianza', 'Casos y revisiones que esperan al equipo.', 'Para ver qué mediaciones, validaciones y alertas están atrasadas.', ['Empieza por lo rojo: es lo más urgente.', 'Toca una cifra para ir a su lista.', 'Revisa la salud de confianza de la plataforma.'], ['mediacion', 'validacion']),
   'conf-validaciones': G('Validaciones', 'Revisa los documentos de tiendas, talleres y automotoras.', 'Para aprobar, rechazar o pedir correcciones de los documentos que suben los perfiles.', ['Elige la pestaña del tipo de perfil.', 'Abre el caso y revisa cada documento.', 'Aprueba, rechaza o pide corregir, con una nota clara.'], ['validacion']),
   'conf-mediaciones': G('Mediaciones', 'Casos entre compradores y tiendas.', 'Para resolver reclamos con ambas partes, con evidencia y un resultado claro.', ['«En curso»: casos abiertos, los más antiguos primero.', 'Abre el caso, lee la conversación y la evidencia.', 'Resuelve y deja registrado el motivo.'], ['mediacion', 'apelacion', 'suspension']),
-  'conf-vendedores': G('Vendedores y talleres', 'Perfiles de tiendas, talleres y automotoras.', 'Para consultar, suspender o ayudar a un perfil.', ['Busca por nombre o filtra por estado.', 'Abre la ficha para ver su historial.', 'Suspende o reactiva solo con una razón anotada.'], ['suspension']),
+  'conf-vendedores': G('Vendedores y talleres', 'Tiendas, compradores, talleres y automotoras.', 'Para consultar, suspender o ayudar a una cuenta, ver su plan y revisar todas las compras.', ['Elige la pestaña y busca, o filtra por estado o plan («Cancelados» muestra quién dejó su plan).', 'Abre la ficha para ver su historial, su plan y sus compras.', 'Si no puede entrar, usa «Reiniciar contraseña» en «Acceso de la cuenta».', 'Suspende o reactiva solo con una razón anotada.'], ['suspension', 'etiquetaPlan', 'cuentaBloqueada']),
   'conf-seguimiento': G('Seguimiento de publicaciones', 'Fallas y necesidades sin respuesta.', 'Para contactar a los perfiles que pueden responder a lo que está esperando.', ['Elige un caso antiguo.', 'Contacta a los perfiles sugeridos.', 'Anota el resultado.']),
   'conf-tributario': G('Cumplimiento tributario', 'Situación tributaria de las tiendas.', 'Para revisar la reverificación de enero y julio.', ['Revisa quién falta.', 'Abre el certificado.', 'Aprueba o pide corregir.']),
   'conf-captadores': G('Captadores', 'Quienes traen tiendas a la plataforma.', 'Para gestionar a los captadores y sus resultados.', ['Busca al captador.', 'Revisa sus perfiles captados.', 'Activa o desactiva su acceso.'], ['captador']),

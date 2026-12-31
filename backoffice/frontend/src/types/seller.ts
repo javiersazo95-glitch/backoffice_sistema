@@ -1,4 +1,4 @@
-import type { EstadoPlan } from '@/api/planes';
+import type { EtiquetaPlanCuenta } from '@/api/planes';
 
 export enum SellerStatus {
   APROBADO = 'APROBADO',
@@ -26,8 +26,10 @@ export interface SellerResponse {
   rut: string;
   city: string;
   status: SellerStatus;
-  /** Estado de su plan comercial; el listado marca solo los que piden atención (ver `getSellerPlanBadge`). */
-  planEstado?: EstadoPlan | null;
+  /** Qué plan tiene y cuánto falta para que se renueve o termine. */
+  plan?: EtiquetaPlanCuenta | null;
+  /** La cuenta de la tienda, para su acceso y contraseña. */
+  usuarioId?: number | null;
   trustLevel: TrustLevel;
   trustScore: number;
   rating: number;
@@ -153,6 +155,8 @@ export interface SellerSaleResponse {
 export interface SellerFilterRequest {
   search?: string;
   status?: string;
+  /** Estado de su plan, con los valores de `FiltroPlanTienda` del servidor. */
+  plan?: string;
   startDate?: string;
   endDate?: string;
   page?: number;

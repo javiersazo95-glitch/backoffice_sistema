@@ -6,7 +6,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getWorkshopDetail, reactivateWorkshop, suspendWorkshop } from '@/api/workshops';
 import { downloadServiceDocument, viewServiceDocument } from '@/api/capturers';
 import { resolveProfileImageUrl } from '@/api/client';
+import AccesoCuenta from '@/components/shared/AccesoCuenta';
 import Badge from '@/components/shared/Badge';
+import EtiquetaPlan, { AvisoCancelacionPlan } from '@/components/shared/EtiquetaPlan';
 import UiIcon from '@/components/shared/UiIcon';
 import { showToast } from '@/components/layout/Toast';
 import { formatCurrency, formatDate } from '@/utils/formatters';
@@ -247,10 +249,16 @@ export default function WorkshopProfileModal({ workshop, onClose, initialTab = '
               <div className="seller-profile-badges">
                 <Badge text={getWorkshopStatusLabel(summary.estado)} variant={getWorkshopStatusTone(summary.estado)} />
                 <Badge text={summary.cuentaActiva ? 'Cuenta activa' : 'Cuenta inactiva'} variant={summary.cuentaActiva ? 'green' : 'red'} />
+                <EtiquetaPlan plan={summary.plan} />
                 {detail?.atiende24Horas && <Badge text="24 horas" variant="violet" />}
                 {detail?.permiteReservas && <Badge text="Recibe reservas" variant="blue" />}
                 {detail?.servicioDomicilio && <Badge text="A domicilio" variant="blue" />}
               </div>
+            </div>
+
+            <div className="seller-profile-quick-panel">
+              <SectionHeader icon="lock" title="Acceso de la cuenta" />
+              <AccesoCuenta key={summary.id} usuarioId={summary.id} nombre={summary.nombreNegocio} />
             </div>
 
             {(summary.estado === 'APROBADO' || summary.estado === 'SUSPENDIDO') && (
@@ -327,7 +335,8 @@ export default function WorkshopProfileModal({ workshop, onClose, initialTab = '
               <p className="row-sub"><strong>Notas de la revisión:</strong> {detail.notasRevision}</p>
             )}
 
-            {workshopId > 0 ? <PlanTaller key={`plan-${workshopId}`} usuarioId={workshopId} /> : null}
+            <AvisoCancelacionPlan plan={summary.plan} />
+            {workshopId > 0 ? <PlanTaller key={`plan-${workshopId}`} usuarioId={workshopId} cancelacionALaVista={Boolean(summary.plan?.canceladaAt)} /> : null}
 
             <section className="seller-profile-content-grid">
               {detail && (

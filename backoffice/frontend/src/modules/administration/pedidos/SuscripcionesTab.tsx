@@ -14,7 +14,7 @@ const ESTADO: Record<Suscripcion['estado'], [string, string]> = {
   PENDIENTE: ['Por activar', 'tone-gray'],
   PRUEBA: ['Sin mensualidad', 'tone-blue'],
   ACTIVA: ['Al día', 'tone-green'],
-  IMPAGA: ['Con deuda', 'tone-red'],
+  IMPAGA: ['Pago pendiente', 'tone-red'],
   PAUSADA: ['En pausa', 'tone-amber'],
   CANCELADA: ['De baja', 'tone-gray'],
 };

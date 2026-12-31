@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { decideDealer, downloadDealerDocument, getDealerPapers, getDealerProfile, viewDealerDocument, viewDealerPaper, type DealerDocumentType, type DealerTracking } from '@/api/dealers';
 import { ETIQUETA_PERFIL } from '@/api/pedidosCuenta';
 import { resolveProfileImageUrl } from '@/api/client';
+import AccesoCuenta from '@/components/shared/AccesoCuenta';
 import Badge from '@/components/shared/Badge';
+import EtiquetaPlan, { AvisoCancelacionPlan } from '@/components/shared/EtiquetaPlan';
 import BotonVolver from '@/components/shared/BotonVolver';
 import UiIcon from '@/components/shared/UiIcon';
 import { showToast } from '@/components/layout/Toast';
@@ -160,8 +162,14 @@ export default function DealerProfile({ id, initialTab = 'flota', fallback }: { 
               <div className="seller-profile-badges">
                 <Badge text={getWorkshopStatusLabel(a.estado)} variant={getWorkshopStatusTone(a.estado)} />
                 <Badge text={resumen.cuentaActiva ? 'Cuenta activa' : 'Cuenta inactiva'} variant={resumen.cuentaActiva ? 'green' : 'red'} />
+                <EtiquetaPlan plan={resumen.plan} />
                 {pagadas.length > 0 && <Badge text="Compra en la Tiendita" variant="violet" />}
               </div>
+            </div>
+
+            <div className="seller-profile-quick-panel">
+              <SectionHeader icon="lock" title="Acceso de la cuenta" />
+              <AccesoCuenta key={a.usuarioId} usuarioId={a.usuarioId} nombre={a.nombreFantasia} />
             </div>
 
             {(a.estado === 'APROBADO' || a.estado === 'SUSPENDIDO') && (
@@ -215,6 +223,8 @@ export default function DealerProfile({ id, initialTab = 'flota', fallback }: { 
           <main className="seller-profile-main">
             {isError && <p className="row-sub">No se pudo cargar toda la ficha de la automotora.</p>}
             {isLoading && <p className="row-sub">Cargando ficha de la automotora...</p>}
+
+            <AvisoCancelacionPlan plan={resumen.plan} />
 
             <section className="seller-profile-metric-strip" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
               <InfoStat className="seller-profile-metric-stat" label="Acreditación" value={getWorkshopStatusLabel(a.estado)}

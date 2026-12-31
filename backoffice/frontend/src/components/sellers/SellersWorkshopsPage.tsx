@@ -2,14 +2,16 @@ import { useSearchParams } from 'react-router-dom';
 import UiIcon from '@/components/shared/UiIcon';
 import { useAlertaReels } from '@/hooks/useAlertaReels';
 import WorkshopsPage from '@/components/workshops/WorkshopsPage';
+import BuyersPage from '@/components/buyers/BuyersPage';
 import DealersPage from '@/components/dealers/DealersPage';
 import ReelRequestsPage from '@/components/reels/ReelRequestsPage';
 import SellersPage from './SellersPage';
 
-type Tab = 'vendedores' | 'talleres' | 'automotoras' | 'reels';
+type Tab = 'vendedores' | 'compradores' | 'talleres' | 'automotoras' | 'reels';
 
 const TABS: Array<{ key: Tab; label: string; icon: string }> = [
   { key: 'vendedores', label: 'Vendedores', icon: 'store' },
+  { key: 'compradores', label: 'Compradores', icon: 'users' },
   { key: 'talleres', label: 'Talleres', icon: 'settings' },
   { key: 'automotoras', label: 'Automotoras', icon: 'building' },
   { key: 'reels', label: 'Peticiones de reel', icon: 'video' },
@@ -22,8 +24,8 @@ function tabDe(valor: string | null): Tab {
 }
 
 /**
- * Menú "Vendedores y talleres" de Gestión de Confianza: vendedores, talleres y automotoras con el mismo seguimiento, y las
- * peticiones de reel que los perfiles pagaron en la Tiendita.
+ * Menú "Vendedores y talleres" de Gestión de Confianza: vendedores, compradores, talleres y automotoras con el mismo
+ * seguimiento, y las peticiones de reel que los perfiles pagaron en la Tiendita.
  */
 export default function SellersWorkshopsPage() {
   const [params, setParams] = useSearchParams();
@@ -34,6 +36,7 @@ export default function SellersWorkshopsPage() {
     const nextParams = new URLSearchParams(params);
     if (next === 'vendedores') nextParams.delete('tab');
     else nextParams.set('tab', next);
+    nextParams.delete('vista');
     setParams(nextParams, { replace: true });
   };
 
@@ -56,7 +59,7 @@ export default function SellersWorkshopsPage() {
           );
         })}
       </nav>
-      {tab === 'reels' ? <ReelRequestsPage /> : tab === 'automotoras' ? <DealersPage /> : tab === 'talleres' ? <WorkshopsPage /> : <SellersPage />}
+      {tab === 'reels' ? <ReelRequestsPage /> : tab === 'automotoras' ? <DealersPage /> : tab === 'talleres' ? <WorkshopsPage /> : tab === 'compradores' ? <BuyersPage /> : <SellersPage />}
     </>
   );
 }

@@ -5,7 +5,9 @@ import { cancelacionDeVenta } from './cancellationReasons';
 import SellerCancellationsModal from './SellerCancellationsModal';
 import type { SellerBlockHistoryResponse, SellerDetailResponse, SellerRetiroResponse, SellerSaleResponse } from '@/types/seller';
 import type { ReportResponse } from '@/types/report';
+import AccesoCuenta from '@/components/shared/AccesoCuenta';
 import Badge from '@/components/shared/Badge';
+import EtiquetaPlan, { AvisoCancelacionPlan } from '@/components/shared/EtiquetaPlan';
 import UiIcon from '@/components/shared/UiIcon';
 import FounderSellerName from '@/components/shared/FounderSellerName';
 import { resolveProfileImageUrl } from '@/api/client';
@@ -771,6 +773,7 @@ export default function SellerProfileModal({
 
                 <div className="seller-profile-badges">
                   <Badge text={seller.status} variant={seller.status} />
+                  <EtiquetaPlan plan={seller.plan} />
                   {seller.founder ? (
                     <span
                       className="founder-badge"
@@ -783,6 +786,13 @@ export default function SellerProfileModal({
                   ) : null}
                 </div>
               </div>
+
+              {seller.usuarioId ? (
+                <div className="seller-profile-quick-panel">
+                  <SectionHeader icon="lock" title="Acceso de la cuenta" />
+                  <AccesoCuenta key={seller.usuarioId} usuarioId={seller.usuarioId} nombre={seller.storeName} />
+                </div>
+              ) : null}
 
               <div className="seller-profile-quick-panel">
                 <SectionHeader icon="shield" title="Resumen rápido" tone="violet" />
@@ -837,6 +847,7 @@ export default function SellerProfileModal({
                 <InfoStat className="seller-profile-metric-stat" label="Reportes" value={sellerReports.length || seller.pendingReceipts} sub="Total" />
               </section>
 
+              <AvisoCancelacionPlan plan={seller.plan} />
               <PlanTienda key={`plan-${seller.id}`} sellerId={seller.id} />
 
               <GuiaInicioTienda key={`guia-${seller.id}`} sellerId={seller.id} />

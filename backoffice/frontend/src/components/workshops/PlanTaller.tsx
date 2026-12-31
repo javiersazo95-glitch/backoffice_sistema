@@ -15,7 +15,7 @@ import { Role } from '@/types/auth';
 const ESTADOS: Record<EstadoPlanTaller, { etiqueta: string; color: string }> = {
   PRUEBA: { etiqueta: 'Sin mensualidad', color: 'blue' },
   ACTIVA: { etiqueta: 'Al día', color: 'green' },
-  IMPAGA: { etiqueta: 'Impaga', color: 'red' },
+  IMPAGA: { etiqueta: 'Pago pendiente', color: 'red' },
   PAUSADA: { etiqueta: 'Cobro en pausa', color: '' },
 };
 
@@ -60,7 +60,7 @@ function Dato({ titulo, valor }: { titulo: string; valor: string }) {
  * El plan del taller en su ficha (I16): estado, tarjeta, cobros y la factura o boleta de cada uno. Lo ven quienes ven
  * la ficha; emitir y abrir el documento es del super administrador, igual que en las tiendas.
  */
-export default function PlanTaller({ usuarioId }: { usuarioId: number }) {
+export default function PlanTaller({ usuarioId, cancelacionALaVista = false }: { usuarioId: number; /** La ficha ya muestra el aviso de cancelación. */ cancelacionALaVista?: boolean }) {
   const { user } = useAuth();
   const puedeAdministrar = user?.role === Role.SUPER_ADMIN;
   const [facturando, setFacturando] = useState<CobroPlanTaller | null>(null);
@@ -96,10 +96,10 @@ export default function PlanTaller({ usuarioId }: { usuarioId: number }) {
   const totalPaginas = Math.ceil(plan.cobros.length / COBROS_POR_PAGINA);
   const paginaActual = Math.min(pagina, Math.max(totalPaginas - 1, 0));
   const cobrosVisibles = plan.cobros.slice(paginaActual * COBROS_POR_PAGINA, (paginaActual + 1) * COBROS_POR_PAGINA);
-  const estado = plan.estado ? ESTADOS[plan.estado] : null;
+  const estado = plan.estado ? ESTADOS[plan.estado] ?? { etiqueta: 'Sin dato', color: '' } : null;
   const { acciones } = plan;
   const textos: Record<AccionPlan, { boton: string; efecto: string }> = {
-    plazo: { boton: 'Dar plazo', efecto: `El taller vuelve a verse por ${acciones.plazoDias} días. Si no paga, deja de aparecer de nuevo.` },
+    plazo: { boton: 'Dar plazo', efecto: `Suma ${acciones.plazoDias} días para pagar y mantiene su plan; si aún tiene plazo, se agregan al final. Si no paga, pasa al Gratis y sigue visible.` },
     extender: { boton: 'Extender gratis', efecto: 'La primera mensualidad se corre la cantidad de meses que elijas.' },
   };
   const disponibles = ([['plazo', acciones.darPlazo], ['extender', acciones.extender]] as const)
@@ -130,7 +130,8 @@ export default function PlanTaller({ usuarioId }: { usuarioId: number }) {
         </div>
       ) : null}
 
-      {plan.bajaSolicitadaAt ? <p className="row-sub">Se dio de baja el {fecha(plan.bajaSolicitadaAt)}{plan.bajaMotivo ? `: «${plan.bajaMotivo}»` : ''}</p> : null}
+      {plan.estado === 'IMPAGA' ? <p className="row-sub">Si no paga dentro del plazo, pasa al Gratis. El taller sigue visible.</p> : null}
+      {plan.bajaSolicitadaAt && !cancelacionALaVista ? <p className="row-sub">Canceló el {fecha(plan.bajaSolicitadaAt)}{plan.bajaMotivo ? `: «${plan.bajaMotivo}»` : ''}</p> : null}
 
       {plan.cobros.length > 0 ? (
         <div className="table-wrap">

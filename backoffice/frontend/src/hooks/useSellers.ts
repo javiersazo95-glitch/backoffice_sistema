@@ -21,6 +21,18 @@ export function useAllSellers() {
   });
 }
 
+/** Los ids de las tiendas cuyo plan está en ese estado; la lista los cruza con el padrón ya cargado. */
+export function useSellerIdsPorPlan(plan: string | null) {
+  return useQuery({
+    queryKey: ['sellers', 'por-plan', plan],
+    queryFn: async () => {
+      const { content } = await fetchAllPages((page, size) => sellersApi.getSellers({ plan: plan!, page, size }));
+      return new Set(content.map((seller) => seller.id));
+    },
+    enabled: plan !== null,
+  });
+}
+
 export function useSeller(id: number) {
   return useQuery({
     queryKey: ['seller', id],

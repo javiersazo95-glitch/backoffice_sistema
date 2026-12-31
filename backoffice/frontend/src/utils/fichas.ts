@@ -1,5 +1,5 @@
 /**
- * Las fichas de tienda y de taller se abren en otra pestaña del navegador. Sin `noopener` a
+ * Las fichas (tienda, taller, automotora y comprador) se abren en otra pestaña del navegador. Sin `noopener` a
  * propósito: son rutas propias y así la pestaña nueva hereda la sesión cuando no se marcó
  * «Mantener sesión». Si el navegador bloquea la pestaña, se abre en la misma.
  */
@@ -18,4 +18,8 @@ export function abrirFichaTaller(id: number, pestana?: string) {
 
 export function abrirFichaAutomotora(id: number, pestana?: string) {
   abrirEnPestana(`confianza/ficha-automotora/${id}${pestana ? `?pestana=${encodeURIComponent(pestana)}` : ''}`);
+}
+
+export function abrirFichaComprador(id: number, pestana?: string) {
+  abrirEnPestana(`confianza/ficha-comprador/${id}${pestana ? `?pestana=${encodeURIComponent(pestana)}` : ''}`);
 }

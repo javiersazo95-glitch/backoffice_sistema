@@ -8,7 +8,7 @@ import { showToast } from '@/components/layout/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { useLista } from '@/hooks/useRemoteConfig';
 import { Role } from '@/types/auth';
-import { ESTADOS_PLAN } from '@/utils/planes';
+import { estadoPlanTienda } from '@/utils/planes';
 
 const MIN_MOTIVO = 10;
 const MAX_MOTIVO = 300;
@@ -101,11 +101,11 @@ export default function PlanTienda({ sellerId }: { sellerId: number }) {
   const totalPaginas = Math.ceil(plan.cobros.length / COBROS_POR_PAGINA);
   const paginaActual = Math.min(pagina, Math.max(totalPaginas - 1, 0));
   const cobrosVisibles = plan.cobros.slice(paginaActual * COBROS_POR_PAGINA, (paginaActual + 1) * COBROS_POR_PAGINA);
-  const estado = ESTADOS_PLAN[plan.estado];
+  const estado = estadoPlanTienda(plan.estado);
   const { acciones } = plan;
   const puedeAdministrar = user?.role === Role.SUPER_ADMIN;
   const textos: Record<AccionPlan, { boton: string; efecto: string }> = {
-    plazo: { boton: 'Dar plazo', efecto: `La tienda vuelve a verse por ${acciones.plazoDias} días. Si no paga, se oculta de nuevo.` },
+    plazo: { boton: 'Dar plazo', efecto: `Suma ${acciones.plazoDias} días para pagar y mantiene su plan. Si no paga, pasa al Gratis y sigue visible.` },
     extender: { boton: 'Extender gratis', efecto: 'La primera mensualidad se corre la cantidad de meses que elijas.' },
   };
   const disponibles = ([['plazo', acciones.darPlazo], ['extender', acciones.extender]] as const)
@@ -115,7 +115,7 @@ export default function PlanTienda({ sellerId }: { sellerId: number }) {
     <div className="seller-profile-panel">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <h3 className="seller-profile-panel-title" style={{ margin: 0 }}>Plan{plan.planNombre ? ` ${plan.planNombre}` : ''}</h3>
-        <Badge text={estado.etiqueta} variant={estado.color || estado.etiqueta} />
+        {estado.etiqueta !== `Plan ${plan.planNombre}` && <Badge text={estado.etiqueta} variant={estado.color || estado.etiqueta} />}
       </div>
 
       {plan.estado === 'ANTERIOR' ? (
@@ -130,6 +130,10 @@ export default function PlanTienda({ sellerId }: { sellerId: number }) {
           {plan.tarjeta ? <Dato titulo="Tarjeta" valor={plan.tarjeta} /> : null}
         </div>
       )}
+
+      {plan.estado === 'PLAN_GRATIS' ? <p className="row-sub">Sin tarjeta ni mensualidad. La tienda sigue visible.</p> : null}
+      {plan.estado === 'CON_DEUDA' ? <p className="row-sub">Venció el plazo para pagar: pasa al Gratis en la próxima revisión. La tienda sigue visible.</p> : null}
+      {plan.estado === 'CON_PLAZO' ? <p className="row-sub">Si no paga dentro del plazo, pasa al Gratis. La tienda sigue visible.</p> : null}
 
       {plan.garantiaMotivo ? <p className="row-sub">Pidió la garantía el {fecha(plan.garantiaSolicitadaAt)}: «{plan.garantiaMotivo}»</p> : null}
       {plan.bajaSolicitadaAt ? <p className="row-sub">Pidió la baja el {fecha(plan.bajaSolicitadaAt)}{plan.bajaMotivo ? `: «${plan.bajaMotivo}»` : ''}</p> : null}

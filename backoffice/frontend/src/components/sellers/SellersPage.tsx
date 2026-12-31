@@ -19,8 +19,9 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import ReportsPanel from './ReportsPanel';
 import ImpactMediationsPanel from './ImpactMediationsPanel';
 import ResolvedCasesPanel from './ResolvedCasesPanel';
-import { useAllSellers, useSeller, useSellerDocuments, useSuspendSeller } from '@/hooks/useSellers';
+import { useAllSellers, useSeller, useSellerIdsPorPlan, useSellerDocuments, useSuspendSeller } from '@/hooks/useSellers';
 import { PAGE_SIZES } from '@/utils/constants';
+import { TODOS_LOS_PLANES, pasaFiltroPlan } from '@/utils/etiquetaPlan';
 import { SellerStatus, type NivelSuspension, type SellerResponse, type SellerFilterRequest, type SellerDetailResponse, type SellerDocumentResponse } from '@/types/seller';
 import type { RiskCase, ImpactMediation, ResolvedCase } from '@/types/cases';
 import { MediationStatus, type MediationResponse, type ResolvedCaseResponse } from '@/types/mediation';
@@ -196,6 +197,7 @@ export default function SellersPage({ tiendaId }: { tiendaId?: number } = {}) {
   const [searchInput, setSearchInput] = useState('');
   const isMobile = useIsMobile();
   const [statusDisplay, setStatusDisplay] = useState('Todos');
+  const [planDisplay, setPlanDisplay] = useState<string>(TODOS_LOS_PLANES);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [selectedSellerId, setSelectedSellerId] = useState<number | null>(tiendaId ?? null);
@@ -221,6 +223,11 @@ export default function SellersPage({ tiendaId }: { tiendaId?: number } = {}) {
     applyFilter({ status: value === 'Todos' ? undefined : value });
   };
 
+  const handlePlanChange = (value: string) => {
+    setPlanDisplay(value);
+    applyFilter({ plan: value === TODOS_LOS_PLANES ? undefined : value });
+  };
+
   const handleStartDateChange = (value: string) => {
     setStartDate(value);
     applyFilter({ startDate: value || undefined });
@@ -234,6 +241,9 @@ export default function SellersPage({ tiendaId }: { tiendaId?: number } = {}) {
   // Todas las tiendas: la lista filtra y pagina en memoria, asi que necesita el padron completo.
   const { data, isLoading, isError, error, refetch } = useAllSellers();
   const allSellersData = data;
+  // «Con plan» sale de la etiqueta de cada tienda; el resto lo decide el servidor.
+  const planEnServidor = filter.plan && filter.plan !== 'CON_PLAN' ? filter.plan : null;
+  const porPlan = useSellerIdsPorPlan(planEnServidor);
   const { data: sellerDocs } = useSellerDocuments(selectedSellerId ?? 0);
   const { data: sellerDetail, isError: isDetailError, error: detailError, refetch: refetchDetail } = useSeller(selectedSellerId ?? 0);
   const suspendMutation = useSuspendSeller();
@@ -448,6 +458,9 @@ export default function SellersPage({ tiendaId }: { tiendaId?: number } = {}) {
       sellers = sellers.filter((s) => !!mediationsBySeller[s.id]?.length || !!risksBySeller[s.id]?.length);
     }
 
+    if (planEnServidor) sellers = sellers.filter((s) => porPlan.data?.has(s.id));
+    else if (filter.plan) sellers = sellers.filter((s) => pasaFiltroPlan(s.plan, 'CON_PLAN'));
+
     // Search filter
     const q = (filter.search ?? '').trim().toLowerCase();
     if (q) {
@@ -477,7 +490,7 @@ export default function SellersPage({ tiendaId }: { tiendaId?: number } = {}) {
     }
 
     return sellers;
-  }, [sellerPool, filter, risksBySeller, mediationsBySeller]);
+  }, [sellerPool, filter, risksBySeller, mediationsBySeller, planEnServidor, porPlan.data]);
 
   const currentPage = filter.page ?? 0;
   const pageSize = filter.size ?? PAGE_SIZES.SELLERS;
@@ -652,6 +665,7 @@ export default function SellersPage({ tiendaId }: { tiendaId?: number } = {}) {
         actions={<AreaHomeShortcut />}
       />
       {isError && <QueryErrorNotice error={error} what="las tiendas" onRetry={refetch} />}
+      {porPlan.isError && <QueryErrorNotice error={porPlan.error} what="las tiendas de ese plan" onRetry={porPlan.refetch} />}
 
       <SellerMetricGrid
         activeSellers={sellerMetricCounts.active}
@@ -677,13 +691,15 @@ export default function SellersPage({ tiendaId }: { tiendaId?: number } = {}) {
             startDate={startDate}
             endDate={endDate}
             status={statusDisplay}
+            plan={planDisplay}
             onSearchChange={handleSearchChange}
             onStartDateChange={handleStartDateChange}
             onEndDateChange={handleEndDateChange}
             onStatusChange={handleStatusChange}
+            onPlanChange={handlePlanChange}
           />
 
-          {isLoading ? (
+          {isLoading || porPlan.isLoading ? (
             <div className="panel-body">Cargando vendedores...</div>
           ) : (
             <>
