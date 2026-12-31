@@ -38,6 +38,7 @@ const OBJECT_TYPE_META: Record<ReportObjectType, { label: string; tone: string }
   FALLA_COMENTARIO: { label: 'Comentario de falla', tone: 'amber' },
   COMUNIDAD_PUBLICACION: { label: 'Publicación de comunidad', tone: 'violet' },
   COMUNIDAD_COMENTARIO: { label: 'Comentario de comunidad', tone: 'violet' },
+  COMUNIDAD_VENTA: { label: 'Aviso de venta de auto', tone: 'violet' },
   OTRO: { label: 'Otro', tone: '' },
 };
 
@@ -65,10 +66,10 @@ function fallaReportType(report: ReportResponse): FallaReportType | null {
 }
 
 /** Reportes sobre la Comunidad: ocultar, restaurar, destacar o suspender al autor desde el detalle. */
-function comunidadReportType(report: ReportResponse): 'publicacion' | 'comentario' | null {
+function comunidadReportType(report: ReportResponse): 'publicacion' | 'comentario' | 'venta' | null {
   const tipo = reportObjectType(report);
   if (report.objetoId == null) return null;
-  return tipo === 'COMUNIDAD_PUBLICACION' ? 'publicacion' : tipo === 'COMUNIDAD_COMENTARIO' ? 'comentario' : null;
+  return tipo === 'COMUNIDAD_PUBLICACION' ? 'publicacion' : tipo === 'COMUNIDAD_COMENTARIO' ? 'comentario' : tipo === 'COMUNIDAD_VENTA' ? 'venta' : null;
 }
 
 const isModerable = (report: ReportResponse) =>
@@ -195,6 +196,7 @@ export default function ReportsPage() {
       <option value="FALLA_COMENTARIO">Comentarios de falla</option>
       <option value="COMUNIDAD_PUBLICACION">Publicaciones de comunidad</option>
       <option value="COMUNIDAD_COMENTARIO">Comentarios de comunidad</option>
+      <option value="COMUNIDAD_VENTA">Avisos de venta de autos</option>
     </select>
   );
   const originSelect = (

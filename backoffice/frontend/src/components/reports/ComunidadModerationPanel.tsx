@@ -23,6 +23,8 @@ function mensajeDe(err: unknown, porDefecto: string) {
   return (err as { response?: { data?: { message?: string } } }).response?.data?.message || porDefecto;
 }
 
+const NOMBRE: Record<ComunidadTipo, string> = { publicacion: 'publicación', comentario: 'comentario', venta: 'aviso de venta' };
+
 type Accion = 'ocultar' | 'suspender' | null;
 
 interface Props {
@@ -85,14 +87,14 @@ export default function ComunidadModerationPanel({ tipo, contenidoId }: Props) {
   return (
     <div className="panel" style={{ padding: 16 }} data-testid="comunidad-moderation-panel">
       <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <span>Moderar {tipo === 'publicacion' ? 'publicación' : 'comentario'}</span>
+        <span>Moderar {NOMBRE[tipo]}</span>
         <span style={{ display: 'inline-flex', gap: 6 }}>
           {contenido.destacada && <Badge text="Destacada" variant="amber" />}
           <Badge text={estado.label} variant={estado.tone} />
         </span>
       </h3>
 
-      <DetailRow label={tipo === 'publicacion' ? 'Título' : 'En la publicación'} value={contenido.titulo || '—'} />
+      <DetailRow label={tipo === 'comentario' ? 'En la publicación' : 'Título'} value={contenido.titulo || '—'} />
       <DetailRow
         label="Autor"
         value={(
@@ -132,6 +134,10 @@ export default function ComunidadModerationPanel({ tipo, contenidoId }: Props) {
             />
           ))}
         </div>
+      )}
+
+      {tipo === 'venta' && contenido.estado === 'OCULTA' && (
+        <p>Está en pausa y su dueño no puede volver a publicarlo. Al permitirlo le avisamos, y lo publica él.</p>
       )}
 
       {error && (
@@ -189,7 +195,7 @@ export default function ComunidadModerationPanel({ tipo, contenidoId }: Props) {
             {!eliminado && contenido.estado === 'OCULTA' && (
               <button type="button" className="primary-button" disabled={ocupado} onClick={() => cambio.mutate(() => comunidadApi.restaurarContenido(tipo, contenidoId))}>
                 <UiIcon name="eye" />
-                <span>Restaurar</span>
+                <span>{tipo === 'venta' ? 'Está bien, permitir publicarlo' : 'Restaurar'}</span>
               </button>
             )}
             {/* Visible y sin revisar: se puede dejar marcado como revisado para que los reportes no lo oculten. */}

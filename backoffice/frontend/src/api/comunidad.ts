@@ -1,7 +1,7 @@
 import apiClient from './client';
 
 // Moderacion de la Comunidad (ComunidadBackofficeController, bajo /reports: Mediacion y Confianza).
-export type ComunidadTipo = 'publicacion' | 'comentario';
+export type ComunidadTipo = 'publicacion' | 'comentario' | 'venta';
 export type ComunidadFiltro = 'TODAS' | 'VISIBLE' | 'OCULTA' | 'DESTACADAS';
 export type ComunidadEstado = 'VISIBLE' | 'OCULTA' | 'ELIMINADA';
 
@@ -27,7 +27,7 @@ export interface ComunidadLista {
 export interface ComunidadDetalle {
   tipo: ComunidadTipo;
   id: number;
-  publicacionId: number;
+  publicacionId: number | null;
   titulo?: string | null;
   texto: string;
   fotos: string[];
