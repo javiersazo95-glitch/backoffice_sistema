@@ -8,10 +8,10 @@ import { Role } from '@/types/auth';
 /**
  * Mensajes fijos de esta pantalla.
  *
- * Son constantes a proposito: el detalle que devuelve el servidor no se muestra nunca en una
- * pantalla sin sesion. Distinguir "esa cuenta no existe" de "contrasena incorrecta" permite
- * enumerar cuentas validas del backoffice, que es el trabajo previo de cualquier ataque de
- * fuerza bruta contra los flujos de activacion y recuperacion.
+ * Son constantes a proposito: el detalle que devuelve el servidor no se muestra en una pantalla
+ * sin sesion (salvo el de cuenta bloqueada, ver avisoCuentaBloqueada). Distinguir "esa cuenta no
+ * existe" de "contrasena incorrecta" permite enumerar cuentas validas del backoffice, que es el
+ * trabajo previo de cualquier ataque de fuerza bruta contra los flujos de activacion y recuperacion.
  */
 const ERROR_CREDENCIALES = 'Credenciales inválidas. Intente nuevamente.';
 const ERROR_GOOGLE = 'No se pudo iniciar sesión con Google. Verifica que tu cuenta esté habilitada.';
@@ -27,7 +27,7 @@ const PLACEHOLDER_CORREO_PERSONAL = 'correo@empresa.cl';
  *
  * Es la unica razon por la que esta pantalla mira el cuerpo del error: para desviar a esa
  * persona al alta en vez de dejarla con un mensaje generico. Lo que se pinta en pantalla siempre
- * es una de las constantes de arriba.
+ * es una de las constantes de arriba o el aviso de cuenta bloqueada.
  *
  * Acepta las dos formas a proposito. La preferida es el campo estructurado
  * pendingEmailVerification, que es lo que el backend puede empezar a devolver cuando quiera; el
@@ -42,6 +42,18 @@ function faltaVerificarCorreo(error: unknown): boolean {
   if (cuerpo?.pendingEmailVerification === true) return true;
 
   return typeof cuerpo?.message === 'string' && /verificar.*correo|correo.*verific/i.test(cuerpo.message);
+}
+
+/**
+ * El aviso de cuenta bloqueada por intentos fallidos, o null si el error es otro.
+ *
+ * Es el unico texto del servidor que se muestra aqui: responde igual exista o no la cuenta, asi que
+ * no sirve para enumerarlas, y sin el la persona seguiria probando una contrasena que ya no entra.
+ */
+function avisoCuentaBloqueada(error: unknown): string | null {
+  if (!isAxiosError(error)) return null;
+  const cuerpo = error.response?.data as { error?: unknown; message?: unknown } | undefined;
+  return cuerpo?.error === 'CUENTA_BLOQUEADA' && typeof cuerpo.message === 'string' ? cuerpo.message : null;
 }
 
 /**
@@ -307,7 +319,8 @@ export default function LoginPage() {
       }
       // Los errores lanzados por esta misma pantalla (tipo de acceso equivocado) son nuestros y
       // si se muestran; los del servidor se reemplazan por el mensaje generico.
-      setError(!isAxiosError(err) && err instanceof Error ? err.message : ERROR_CREDENCIALES);
+      setError(avisoCuentaBloqueada(err)
+        ?? (!isAxiosError(err) && err instanceof Error ? err.message : ERROR_CREDENCIALES));
     } finally {
       setLoading(false);
     }
