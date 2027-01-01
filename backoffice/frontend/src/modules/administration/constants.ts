@@ -12,8 +12,8 @@ import {
 // Fecha LOCAL: toISOString() es UTC y desde las 21:00 en Chile ya devolvia el dia siguiente.
 export const TODAY = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
 
-// 18-oct: tarifa de servicio estándar 7% + IVA (sin tramos). Las fundadoras pagan 0% durante la
-// marcha blanca de 2 meses. Referencia: la tasa real de cada venta la manda el servidor.
+// 18-oct: tarifa de servicio estándar 7% + IVA (sin tramos). Desde el 1-ene-2027 Fundadora es solo la
+// corona; el 0% lo conservan hasta su fecha las que ya lo tenían. Referencia: la tasa real de cada venta la manda el servidor.
 //
 // 20-oct (Mantenedor común): estos números pasan a ser el FALLBACK de los parámetros públicos
 // `comision.*` y `pasarela.*` del bootstrap. No se borran: sin backend nuevo, sin caché o con un

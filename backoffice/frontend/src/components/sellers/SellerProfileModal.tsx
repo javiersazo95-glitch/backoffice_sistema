@@ -777,9 +777,9 @@ export default function SellerProfileModal({
                   {seller.founder ? (
                     <span
                       className="founder-badge"
-                      title={seller.founderUntil
-                        ? `Marcha blanca: 0% tarifa de servicio hasta ${new Date(seller.founderUntil).toLocaleDateString('es-CL')}`
-                        : 'Marcha blanca: 0% tarifa de servicio'}
+                      title={seller.founderUntil && new Date(seller.founderUntil) > new Date()
+                        ? `Tienda Fundadora. Conserva el 0% de comisión hasta el ${new Date(seller.founderUntil).toLocaleDateString('es-CL')}`
+                        : 'Tienda Fundadora. Si aún conserva el 0% de comisión, la fecha está en Planes y Fundador'}
                     >
                       <UiIcon name="crown" />Fundador
                     </span>

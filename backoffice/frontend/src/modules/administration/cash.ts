@@ -26,11 +26,10 @@ export function buildCashEntries(
     .filter((settlement) => isWithinRange(settlement.date, start, end))
     .map((settlement) => {
       const order = ordersMap.get(settlement.orderId) || ordersMap.get(settlement.id);
-      // 18-oct: fundador por flag del servidor; la marcha blanca es 0% y las ventas fundadoras
-      // antiguas conservan su tasa (5%).
+      // 1-ene-2027: Fundadora es solo la corona. El 0% lo conservan hasta su fecha las que ya lo tenían.
       const ratePct = Math.round(settlement.serviceCommissionRate * 100);
-      const commissionLabel = settlement.sellerFounder
-        ? (ratePct > 0 ? `Tarifa Fundador (${ratePct}%)` : 'Tarifa Fundador (0% · marcha blanca)')
+      const commissionLabel = settlement.sellerFounder && ratePct === 0 && settlement.saleTotal > 0
+        ? 'Sin comisión (0% · Fundadora)'
         : `Comisión RepuesTop (${ratePct}%)`;
       const netProfit = settlement.netSettlement;
       return {

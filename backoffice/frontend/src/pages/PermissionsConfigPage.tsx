@@ -79,19 +79,16 @@ function invitationStatus(user: permissionsApi.PermissionUser) {
 }
 
 /**
- * 18-oct: `founderDays` es la antigüedad (días transcurridos); lo que queda de marcha blanca se
- * calcula desde `founderUntil` para que la columna "Beneficio hasta" diga cuánto falta.
+ * 18-oct: `founderDays` es la antigüedad (días transcurridos); lo que queda del 0% de las que ya lo tenían se
+ * calcula desde `founderUntil` para que la columna "0% hasta" diga cuánto falta.
  */
 function founderRemainingLabel(founderUntil: string) {
   const until = new Date(founderUntil).getTime();
   if (Number.isNaN(until)) return '';
   const remaining = Math.ceil((until - Date.now()) / 86_400_000);
-  if (remaining <= 0) return 'Beneficio terminado';
+  if (remaining <= 0) return 'Ya terminó';
   return remaining === 1 ? 'Queda 1 día' : `Quedan ${remaining} días`;
 }
-
-/** "1 mes" / "2 meses" para la marcha blanca Fundador. */
-const mesesTexto = (meses: number) => (meses === 1 ? '1 mes' : `${meses} meses`);
 
 export default function PermissionsConfigPage() {
   const navigate = useNavigate();
@@ -648,7 +645,7 @@ export default function PermissionsConfigPage() {
           <div className="permissions-workspace">
             <section className="permissions-config-header">
               <h2>Planes y Fundador</h2>
-              <p>El plan de cada tienda y el beneficio Fundador. Para actuar sobre un plan, abre la ficha de la tienda.</p>
+              <p>El plan de cada tienda y la corona de Fundadora. Para actuar sobre un plan, abre la ficha de la tienda.</p>
             </section>
 
             {resumenPlanes ? (
@@ -680,9 +677,9 @@ export default function PermissionsConfigPage() {
               <div>
                 <span className="founder-badge"><UiIcon name="crown" />Fundador</span>
                 <h3>Ranura general</h3>
-                <p>Mientras esté activa, cada tienda que se apruebe recibe la condición Fundador: tarifa de servicio 0% (gratis) durante su marcha blanca de {mesesTexto(founderConfig?.durationMonths ?? 1)}{founderConfig?.previousDurationMonths && founderConfig?.durationChangedAt ? ` (las que postularon antes del ${new Date(founderConfig.durationChangedAt).toLocaleDateString('es-CL', { timeZone: 'America/Santiago' })} conservan ${mesesTexto(founderConfig.previousDurationMonths)})` : ''}, hasta completar las primeras {founderConfig?.storeQuota ?? 100} tiendas. Solo paga la pasarela Flow; después rige 7% + IVA. El beneficio se da una sola vez por tienda.</p>
+                <p>Mientras esté activa, cada tienda que se apruebe recibe la corona de Fundadora, hasta completar las primeras {founderConfig?.storeQuota ?? 100} tiendas. Es solo un distintivo: paga la comisión de su plan, como cualquier otra. Las que ya tenían el 0% lo conservan hasta su fecha; si les quitas la corona, también termina ese 0% y no vuelve al devolverla.</p>
                 {founderConfig?.grantedStores != null && (
-                  <p className="muted">Cupo: {Math.min(founderConfig.grantedStores, founderConfig.storeQuota ?? 100)} de {founderConfig.storeQuota ?? 100} tiendas ya recibieron el beneficio.</p>
+                  <p className="muted">Cupo: {Math.min(founderConfig.grantedStores, founderConfig.storeQuota ?? 100)} de {founderConfig.storeQuota ?? 100} tiendas ya recibieron la corona.</p>
                 )}
               </div>
               <label className="role-toggle-label">
@@ -717,7 +714,7 @@ export default function PermissionsConfigPage() {
             </div>
 
             <div className="panel"><div className="table-wrap"><table><thead><tr>
-              <th>Vendedor</th><th>Correo</th><th>Registro</th><th>Plan</th><th>Antigüedad</th><th>Beneficio hasta</th><th>Fundador</th>
+              <th>Vendedor</th><th>Correo</th><th>Registro</th><th>Plan</th><th>Antigüedad</th><th>0% hasta</th><th>Fundador</th>
             </tr></thead><tbody>
               {founderLoading ? <tr><td colSpan={7}>Cargando vendedores...</td></tr>
                 : !founderSellers.length ? <tr><td colSpan={7}>No hay vendedores para los filtros seleccionados.</td></tr>

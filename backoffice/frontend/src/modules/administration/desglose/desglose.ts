@@ -114,15 +114,14 @@ export function boletaDeVenta(settlement: Settlement) {
 }
 
 /**
- * 18-oct: el fundador se detecta por el flag del servidor, no por la tasa. Hoy la marcha blanca es
- * 0% de tarifa de servicio; las ventas fundadoras antiguas (al 5%) muestran su tasa guardada.
+ * 1-ene-2027: Fundadora es solo la corona y paga la comisión de su plan. El 0% se nombra únicamente en
+ * las ventas que se hicieron con él; las demás muestran su tasa guardada.
  */
 function comisionLabel(settlement: Settlement) {
   const rate = settlement.serviceCommissionRate;
-  if (!settlement.sellerFounder) return `Comisión de servicio RepuesTop (${pct(rate)})`;
-  return rate > 0
-    ? `Tarifa RepuesTop Fundador (${pct(rate)})`
-    : 'Tarifa RepuesTop Fundador (0% · marcha blanca)';
+  return settlement.sellerFounder && rate === 0 && settlement.saleTotal > 0
+    ? 'Comisión de servicio RepuesTop (0% · Fundadora)'
+    : `Comisión de servicio RepuesTop (${pct(rate)})`;
 }
 
 const BOLETA_POR_QUE =

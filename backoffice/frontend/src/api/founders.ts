@@ -9,7 +9,7 @@ export interface FounderSeller {
   email: string;
   founder: boolean;
   founderSince?: string | null;
-  /** O1: fin del beneficio (18-oct: 2 meses de marcha blanca desde la aprobación). */
+  /** Fin del 0% de las que ya lo tenían el 1-ene-2027; las nuevas no lo reciben. */
   founderUntil?: string | null;
   /** Días transcurridos desde que es fundador (antigüedad), no los que quedan. */
   founderDays: number;
@@ -18,7 +18,7 @@ export interface FounderSeller {
   planEstado?: EstadoPlan | null;
 }
 
-/** O1: el beneficio dura `durationMonths` desde la aprobación y solo para las primeras `storeQuota` tiendas. */
+/** La corona es para las primeras `storeQuota` tiendas; los meses son del 0% antiguo, que ya no se entrega. */
 export interface FounderConfig {
   founderForNewSellers: boolean;
   durationMonths?: number | null;
@@ -27,7 +27,7 @@ export interface FounderConfig {
   /** Desde cuándo una postulación recibe `durationMonths` (2026-11-11 00:00 de Chile). */
   durationChangedAt?: string | null;
   storeQuota?: number | null;
-  /** SEC-BACKEND-154: tiendas que ya recibieron el beneficio (consumen el cupo). */
+  /** SEC-BACKEND-154: tiendas que ya recibieron la corona (consumen el cupo). */
   grantedStores?: number | null;
 }
 

@@ -64,7 +64,7 @@ export interface SellerResponse {
   bankAccountUpdatedAt?: string | null;
   founder?: boolean;
   founderSince?: string | null;
-  /** 18-oct: fin de la marcha blanca (0% tarifa de servicio). */
+  /** 18-oct: fin del 0% de comisión, en las que ya lo tenían. */
   founderUntil?: string | null;
 }
 

@@ -292,8 +292,8 @@ export function useAdminFinanzas() {
 
   /**
    * Convergencia total de ingresos (pedidos y publicidad):
-   * - Pedidos: ganancia neta (comisión de servicio sin IVA ni pasarela: 7% estándar, 0% fundador en
-   *   marcha blanca; la tasa la manda el servidor por venta) -> 70% a caja.
+   * - Pedidos: ganancia neta (comisión de servicio sin IVA ni pasarela: según el plan de la tienda,
+   *   0% en la Fundadora que aún lo conserva; la tasa la manda el servidor por venta) -> 70% a caja.
    * - Publicidad: venta sin IVA menos la comisión de Flow sin IVA (14-oct, decisión del usuario: la
    *   comisión de la pasarela la asume RepuesTop) -> 70% a caja. Lo calcula el backend (montoNeto).
    */
@@ -491,11 +491,10 @@ export function useAdminFinanzas() {
 
     const pedidosEntries: PartnerIncomeEntry[] = periodPartnerSettlements.map((settlement) => {
       const order = ordersMap.get(settlement.orderId) || ordersMap.get(settlement.id);
-      // 18-oct: fundador por flag del servidor; la marcha blanca es 0% y las ventas fundadoras
-      // antiguas conservan su tasa (5%).
+      // 1-ene-2027: Fundadora es solo la corona. El 0% lo conservan hasta su fecha las que ya lo tenían.
       const ratePct = Math.round(settlement.serviceCommissionRate * 100);
-      const commissionLabel = settlement.sellerFounder
-        ? (ratePct > 0 ? `Tarifa Fundador (${ratePct}%)` : 'Tarifa Fundador (0% · marcha blanca)')
+      const commissionLabel = settlement.sellerFounder && ratePct === 0 && settlement.saleTotal > 0
+        ? 'Sin comisión (0% · Fundadora)'
         : `Comisión (${ratePct}%)`;
       const netProfit = settlement.netSettlement;
       const partnerShare = Math.round(netProfit * 0.3);
