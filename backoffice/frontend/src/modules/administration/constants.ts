@@ -90,7 +90,9 @@ export const RECEIPT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 export const EXPENSE_CATEGORIES = ['Tecnología', 'Marketing', 'Legal / Contabilidad', 'Operación', 'Otros'];
 export const ORDER_STATUS_OPTIONS = ['Pendiente', 'Preparando', 'Enviado', 'Recibido', 'Finalizado', 'En mediación', 'Cancelado', 'Cancelado parcialmente'] as const;
 export const SETTLEMENT_STATUS_OPTIONS = ['Completada', 'Enviado', 'En mediación', 'Cancelado'] as const;
-export const PARTNERS = ['Javier', 'Elías'] as const;
+/** Quienes son socios lo dice el servidor. Aqui solo como se muestra «Javier», ahora que hay dos. */
+const ETIQUETA_SOCIO: Record<string, string> = { Javier: 'Javier Sazo' };
+export const etiquetaSocio = (nombre: string): string => ETIQUETA_SOCIO[nombre] ?? nombre;
 // BO-SOCIOS-001: cada motivo precarga un monto distinto en el formulario de retiro
 // (ver montoSugeridoPorMotivo en AdminFinancePage). "Ajuste de retiro socio" se elimino
 // porque permitia registrar montos arbitrarios fuera del saldo disponible.

@@ -132,6 +132,14 @@ export interface Socio {
   tieneDatosBancarios: boolean;
 }
 
+/** SEC-BACKEND-147: lo que el servidor deja retirar a cada socio (historial completo). */
+export interface SaldoSocio {
+  nombre: string;
+  parte: number;
+  retirado: number;
+  saldo: number;
+}
+
 export interface SocioRequest {
   rut: string;
   banco: string;
@@ -272,6 +280,9 @@ export interface RetiroAdminResponse {
   sellerFounder?: boolean;
   rut: string;
   razonSocial: string;
+  /** A quién se factura la comisión: la tienda. `rut` y `razonSocial` son del titular de la cuenta bancaria. */
+  receptorRut?: string | null;
+  receptorRazonSocial?: string | null;
   banco: string;
   tipoCuenta: string;
   numeroCuenta: string;

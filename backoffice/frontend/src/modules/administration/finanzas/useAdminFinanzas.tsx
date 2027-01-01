@@ -7,9 +7,9 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import * as administrationApi from '@/api/administration';
 import apiClient, { mensajeDeError } from '@/api/client';
 import { useBancosBci, useTipoCuentaOptions } from '@/hooks/useRemoteConfig';
-import { ORDER_STATUS_OPTIONS, PARTNERS, TODAY, WITHDRAWAL_REASON_ACCUMULATED, WITHDRAWAL_REASON_MONTHLY } from '../constants';
+import { ORDER_STATUS_OPTIONS, TODAY, etiquetaSocio, WITHDRAWAL_REASON_ACCUMULATED, WITHDRAWAL_REASON_MONTHLY } from '../constants';
 import { initialExpenses, initialFilters, initialImports, initialOrders, initialSelectedRows, initialStatusHistory, initialWithdrawals } from '../data';
-import type { AdminView, AdvertisingOrder, IngresoPlan, CashIncomeEntry, PartnerIncomeEntry, DateFilter, Expense, ImportRecord, IssuedDocument, Order, OrderStatus, SelectedRows, Settlement, SettlementStatus, LiquidationStatus, PagoProveedorResponse, RetiroAdminResponse, RetiroDetalleResponse, Socio, StatusHistoryItem, Withdrawal } from '../types';
+import type { AdminView, AdvertisingOrder, IngresoPlan, CashIncomeEntry, PartnerIncomeEntry, DateFilter, Expense, ImportRecord, IssuedDocument, Order, OrderStatus, SelectedRows, Settlement, SettlementStatus, LiquidationStatus, PagoProveedorResponse, RetiroAdminResponse, RetiroDetalleResponse, SaldoSocio, Socio, StatusHistoryItem, Withdrawal } from '../types';
 import { createId, csvCell, downloadFile, formatDate, formatDateTime, formatDateTimeLocal, chileDay, formatMonthName, formatMoney, getExpenseTotal, getMonthRange, getPartnerBalances, getSettlements, isWithinRange, normalizeCsvDate, normalizeHeader, normalizeText, orderDate, parseCsv, validateReceipt } from '../utils';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useDesglose } from '../desglose/DesgloseModal';
@@ -65,7 +65,7 @@ export function useAdminFinanzas() {
   /** Filtro de criticidad de Pedidos (?criticidad=critical|warning), para aterrizar desde el Resumen. */
   const [criticalityFilter, setCriticalityFilter] = useState<'critical' | 'warning' | ''>('');
 
-  // Enlaces profundos desde el Resumen: ?tab=publicidad|pedidos|gastos|caja, ?estado=<estado de
+  // Enlaces profundos desde el Resumen: ?tab=publicidad|pedidos|gastos|caja, ?boletas=1, ?estado=<estado de
   // pedido>, ?criticidad=critical|warning, ?q=<numero de pedido> (desde Notas de credito, 9-oct).
   useEffect(() => {
     const tabParam = searchParams.get('tab');
@@ -75,6 +75,7 @@ export function useAdminFinanzas() {
     } else if (tabParam === 'gastos' || tabParam === 'caja') {
       setCajaExpenseTab(tabParam);
     }
+    if (searchParams.get('boletas') === '1') setBoletasOpen(true);
     const estadoParam = searchParams.get('estado');
     if (estadoParam && (ORDER_STATUS_OPTIONS as readonly string[]).includes(estadoParam)) setSelectedStatusFilter(estadoParam);
     const criticidadParam = searchParams.get('criticidad');
@@ -194,6 +195,13 @@ export function useAdminFinanzas() {
     queryKey: ['administration-socios'],
     queryFn: administrationApi.getSocios,
   });
+  // SEC-BACKEND-147: quienes se reparten el 30% y el tope de cada uno los calcula el servidor.
+  const { data: saldosSocios = [], isError: saldosSociosError, refetch: refetchSaldosSocios } = useQuery<SaldoSocio[]>({
+    queryKey: ['administration-socios-saldos'],
+    queryFn: administrationApi.getSaldosSocios,
+    enabled: activeView === 'retiros',
+  });
+  const nombresSocios = saldosSocios.map((socio) => socio.nombre);
 
   /**
    * Un fallo de carga tiene que verse como fallo. Antes estas consultas no miraban `isError`,
@@ -205,6 +213,7 @@ export function useAdminFinanzas() {
   if (withdrawalsError) queryErrors.push({ label: 'retiros de vendedores', retry: refetchWithdrawals });
   if (paymentsError) queryErrors.push({ label: 'pagos realizados', retry: refetchPayments });
   if (sociosError) queryErrors.push({ label: 'socios', retry: refetchSocios });
+  if (saldosSociosError) queryErrors.push({ label: 'saldos de los socios', retry: refetchSaldosSocios });
   if (advertisingError) queryErrors.push({ label: 'compras de Monedas', retry: refetchAdvertising });
   if (planesError) queryErrors.push({ label: 'ingresos por planes de tiendas', retry: refetchPlanes });
   const { data: paidPaymentDetails = [] } = useQuery<RetiroDetalleResponse[]>({
@@ -903,9 +912,9 @@ export function useAdminFinanzas() {
     const existingDoc: IssuedDocument | null = (withdrawal.documentoLiquidacionNombre || withdrawal.documentoLiquidacionRut) ? {
       type: withdrawal.documentoLiquidacionTipo ?? 'Boleta de Honorarios',
       rut: withdrawal.documentoLiquidacionRut ?? socio?.rut ?? '',
-      name: withdrawal.documentoLiquidacionRazonSocial ?? socio?.titular ?? withdrawal.beneficiary,
+      name: withdrawal.documentoLiquidacionRazonSocial ?? socio?.titular ?? etiquetaSocio(withdrawal.beneficiary),
       email: withdrawal.documentoLiquidacionEmail ?? socio?.email ?? withdrawal.email ?? '',
-      detail: withdrawal.documentoLiquidacionDetalle ?? `Retiro de libre disposición socio - ${withdrawal.beneficiary}`,
+      detail: withdrawal.documentoLiquidacionDetalle ?? `Retiro de libre disposición socio - ${etiquetaSocio(withdrawal.beneficiary)}`,
       ivaLiquidado: withdrawal.documentoLiquidacionIva != null ? String(withdrawal.documentoLiquidacionIva) : '0',
       sentAt: withdrawal.date,
       pdfName: withdrawal.documentoLiquidacionNombre ?? '',
@@ -939,9 +948,9 @@ export function useAdminFinanzas() {
       // respaldo interno.
       type: existingDoc?.type ?? 'Comprobante de retiro',
       rut: existingDoc?.rut ?? (socio?.rut ?? ''),
-      name: existingDoc?.name ?? (socio?.titular ?? withdrawal.beneficiary),
+      name: existingDoc?.name ?? (socio?.titular ?? etiquetaSocio(withdrawal.beneficiary)),
       email: existingDoc?.email ?? (socio?.email ?? withdrawal.email ?? ''),
-      detail: existingDoc?.detail ?? `Retiro de libre disposición socio - ${withdrawal.beneficiary}`,
+      detail: existingDoc?.detail ?? `Retiro de libre disposición socio - ${etiquetaSocio(withdrawal.beneficiary)}`,
       ivaLiquidado: existingDoc?.ivaLiquidado ?? '0',
       ivaLoCalculaElServidor: false,
       tipoRetiro: 'SOCIO',
@@ -1077,10 +1086,10 @@ export function useAdminFinanzas() {
 
   function showWithdrawalDetail(withdrawal: Withdrawal): void {
     const partnerPool = partnerIncomeMetrics.totalShare;
-    const balances = getPartnerBalances(withdrawals, partnerPool, filters.retiros.start, filters.retiros.end);
+    const balances = getPartnerBalances(nombresSocios, withdrawals, partnerPool, filters.retiros.start, filters.retiros.end);
     window.alert([
       `Detalle retiro ${formatDate(withdrawal.date)}`,
-      `Socio: ${withdrawal.beneficiary}`,
+      `Socio: ${etiquetaSocio(withdrawal.beneficiary)}`,
       `Motivo: ${withdrawal.reason}`,
       `Monto retirado: ${formatMoney(withdrawal.amount)}`,
       `Saldo anterior: ${formatMoney(withdrawal.balanceBefore)}`,
@@ -1105,24 +1114,25 @@ export function useAdminFinanzas() {
    */
   function montoSugeridoPorMotivo(partner: string, reason: string): string {
     if (reason === WITHDRAWAL_REASON_MONTHLY) {
-      return String(Math.max(0, Math.round(withdrawalPartnerBalances[partner] ?? 0)));
+      return String(saldoDisponible(partner, reason));
     }
     if (reason === WITHDRAWAL_REASON_ACCUMULATED) {
-      return String(Math.max(0, Math.round(allTimePartnerBalances[partner] ?? 0)));
+      return String(saldoDisponible(partner, reason));
     }
     return '';
   }
 
-  /** Tope real que el socio puede retirar segun el motivo elegido. */
+  /** Tope segun el motivo elegido. Nunca mas que el saldo total del servidor, que es el que manda. */
   function saldoDisponible(partner: string, reason: string): number {
+    const total = saldoTotalSocio(partner);
     const balance = reason === WITHDRAWAL_REASON_ACCUMULATED
-      ? allTimePartnerBalances[partner] ?? 0
-      : withdrawalPartnerBalances[partner] ?? 0;
+      ? total
+      : Math.min(total, withdrawalPartnerBalances[partner] ?? 0);
     return Math.max(0, Math.round(balance));
   }
 
   function openWithdrawal(): void {
-    const partner = PARTNERS[0] ?? '';
+    const partner = nombresSocios[0] ?? '';
     const reason = WITHDRAWAL_REASON_MONTHLY;
     setWithdrawalError('');
     // La fecha es la del retiro: hoy, nunca el fin del rango filtrado (que puede ser futuro: el
@@ -1161,7 +1171,7 @@ export function useAdminFinanzas() {
       bankCode: socio?.bankCode ?? null,
       tipoCuenta: socio?.tipoCuenta ?? tipoCuentaOptions[0] ?? 'Cuenta Corriente',
       numeroCuenta: socio?.numeroCuenta ?? '',
-      titular: socio?.titular ?? partner,
+      titular: socio?.titular ?? etiquetaSocio(partner),
       email: socio?.email ?? '',
     });
   }
@@ -1216,13 +1226,13 @@ export function useAdminFinanzas() {
     // BO-SOCIOS-001: sin datos bancarios el retiro no puede pagarse por la nomina BCI.
     const socio = socioPorNombre(withdrawalDraft.beneficiary);
     if (!socio?.tieneDatosBancarios) {
-      setWithdrawalError(`${withdrawalDraft.beneficiary} no tiene datos bancarios registrados. Regístralos desde su tarjeta antes de retirar.`);
+      setWithdrawalError(`${etiquetaSocio(withdrawalDraft.beneficiary)} no tiene datos bancarios registrados. Regístralos desde su tarjeta antes de retirar.`);
       return;
     }
 
     // BO-SOCIOS-001: no se puede solicitar un retiro nuevo mientras haya uno sin pagar.
     if (tieneRetiroEnCurso(withdrawalDraft.beneficiary)) {
-      setWithdrawalError(`${withdrawalDraft.beneficiary} ya tiene una solicitud de retiro en curso. Debe esperar a que se procese antes de solicitar otra.`);
+      setWithdrawalError(`${etiquetaSocio(withdrawalDraft.beneficiary)} ya tiene una solicitud de retiro en curso. Debe esperar a que se procese antes de solicitar otra.`);
       return;
     }
 
@@ -1230,7 +1240,7 @@ export function useAdminFinanzas() {
     const disponible = saldoDisponible(withdrawalDraft.beneficiary, withdrawalDraft.reason);
     if (amount > disponible) {
       setWithdrawalError(
-        `Fondos insuficientes: ${withdrawalDraft.beneficiary} tiene ${formatMoney(disponible)} disponibles y se intenta retirar ${formatMoney(amount)}.`,
+        `Fondos insuficientes: ${etiquetaSocio(withdrawalDraft.beneficiary)} tiene ${formatMoney(disponible)} disponibles y se intenta retirar ${formatMoney(amount)}.`,
       );
       return;
     }
@@ -1242,13 +1252,12 @@ export function useAdminFinanzas() {
       reason: withdrawalDraft.reason,
       naturaleza: withdrawalDraft.naturaleza,
       amount,
-      balanceBefore: disponible,
-      balanceAfter: disponible - amount,
     };
 
     try {
       const saved = await administrationApi.createPartnerWithdrawal(requestPayload);
       setWithdrawals((current) => [saved, ...current]);
+      void refetchSaldosSocios();
       setPagination((current) => ({ ...current, retiros: { ...current.retiros, page: 1 } }));
       setWithdrawalDraft(null);
       setWithdrawalError('');
@@ -1585,16 +1594,11 @@ export function useAdminFinanzas() {
   // vista (filters.retiros). Antes salia de filteredSettlements, que depende del filtro y
   // del sub-tab de Liquidaciones, por lo que las tarjetas mostraban $0 salvo que el tab
   // de Liquidaciones estuviera justo en el estado que coincidia con los datos.
-  const withdrawalPartnerBalances = getPartnerBalances(withdrawals, partnerIncomeShare, filters.retiros.start, filters.retiros.end);
-  // Saldo historico (sin filtro de fecha) para el motivo "Retiro de saldo acumulado",
-  // considerando todas las ventas de repuestos y compras de fichas de publicidad.
-  const allTimePartnerBalances = useMemo(() => {
-    const ordersNet = settlements.reduce((sum, settlement) => sum + settlement.netSettlement, 0);
-    const adsNet = (advertising?.compras ?? []).reduce((sum, ad) => sum + ad.montoNeto, 0);
-    const plansNet = ingresosPlanes.reduce((sum, plan) => sum + plan.montoNeto, 0);
-    const totalNet = ordersNet + adsNet + plansNet;
-    return getPartnerBalances(withdrawals, Math.round(totalNet * 0.3), '', '');
-  }, [advertising?.compras, ingresosPlanes, settlements, withdrawals]);
+  const withdrawalPartnerBalances = getPartnerBalances(nombresSocios, withdrawals, partnerIncomeShare, filters.retiros.start, filters.retiros.end);
+  /** Todo lo que el socio tiene por retirar, sin filtro de fecha (lo calcula el servidor). */
+  function saldoTotalSocio(partner: string): number {
+    return Number(saldosSocios.find((socio) => socio.nombre === partner)?.saldo ?? 0);
+  }
   // ---- Comparativo: el período anterior, de igual largo, para decir «sube» o «baja» ----
   const rangoPrevio = (() => {
     const { start, end } = filters.resumen;
@@ -1615,7 +1619,7 @@ export function useAdminFinanzas() {
   const variacionCaja = cajaPrevia ? pctCambio(summaryCashAvailable, cajaPrevia.totalCaja - gastosPrevios) : null;
 
   return {
-    variacionVentas, variacionGanancia, variacionCaja, abrirDesglose, isMobile, location, navigate, user, bancosBci, tipoCuentaOptions, orderImportRef, receiptInputRef, hydratedRef, pathSegments, lastSegment, activeView, selectedStatusFilter, setSelectedStatusFilter, updatedAtOrder, setUpdatedAtOrder, orders, setOrders, expenses, setExpenses, withdrawals, setWithdrawals, setImports, filters, setFilters, pagination, setPagination, selectedRows, setSelectedRows, statusHistory, setStatusHistory, settlementStatuses, setSettlementStatuses, liquidationTab, setLiquidationTab, searchParams, ordersTab, setOrdersTab, boletasOpen, setBoletasOpen, cajaExpenseTab, setCajaExpenseTab, cajaSourceFilter, setCajaSourceFilter, cajaQuery, setCajaQuery, criticalityFilter, setCriticalityFilter, docRecargaDraft, setDocRecargaDraft, docRecargaBusy, setDocRecargaBusy, docRecargaError, setDocRecargaError, selectedAdvertisingOrder, setSelectedAdvertisingOrder, partnerTab, setPartnerTab, partnerIncomeFilter, setPartnerIncomeFilter, selectedLiquidationSeller, setSelectedLiquidationSeller, selectedPaidPeriod, setSelectedPaidPeriod, selectedPaidPayment, setSelectedPaidPayment, paidDocumentsPayment, setPaidDocumentsPayment, paidDetailQuery, setPaidDetailQuery, paidDetailSeller, setPaidDetailSeller, issuedDocuments, setIssuedDocuments, expenseDraft, setExpenseDraft, orderDraft, setOrderDraft, withdrawalDraft, setWithdrawalDraft, withdrawalError, setWithdrawalError, socioBancoDraft, setSocioBancoDraft, socioBancoError, setSocioBancoError, documentDraft, setDocumentDraft, registeredDocumentPreview, setRegisteredDocumentPreview, docRetiroTienda, setDocRetiroTienda, issuedDocumentsMonth, setIssuedDocumentsMonth, issuedDocumentsBusy, setIssuedDocumentsBusy, paidDocumentPreview, setPaidDocumentPreview, receiptExpense, setReceiptExpense, receiptObjectUrl, setReceiptObjectUrl, receiptLoadError, setReceiptLoadError, reportOpen, setReportOpen, selectedDetailOrder, setSelectedDetailOrder, selectedDetailSettlement, setSelectedDetailSettlement, selectedHistoryOrderId, setSelectedHistoryOrderId, selectedOrderCriticality, setSelectedOrderCriticality, backendWorkspace, setBackendWorkspace, bootstrap, bootstrapLoading, bootstrapError, bootstrapErrorDetail, refetchBootstrap, adminWithdrawals, withdrawalsLoading, withdrawalsError, withdrawalsErrorDetail, refetchWithdrawals, paidPayments, paymentsError, refetchPayments, advertising, advertisingError, refetchAdvertising, boletasPendientes, boletasLoading, boletasError, boletasErrorDetail, refetchBoletas, ingresosPlanes, planesError, refetchPlanes, socios, sociosError, refetchSocios, queryErrors, paidPaymentDetails, settlements, filteredOrders, summaryOrders, filteredSettlements, filteredExpenses, cajaEntriesAll, cajaMetrics, filteredCajaEntries, activeWithdrawals, enLiquidationGroups, paidPeriods, activePaidPeriod, paidPaymentsForPeriod, paidRetiros, paidPeriodRetiroDetails, paidPeriodSettlements, filteredWithdrawals, periodPartnerSettlements, periodPartnerAds, periodPartnerPlans, partnerIncomesAll, partnerIncomeMetrics, filteredPartnerIncomes, selectedIncomeMonth, selectedIncomeYear, incomeMonthsWithSales, incomeYearOptions, incomeMonthOptions, selectedCajaMonth, selectedCajaYear, cajaMonthsWithSales, cajaYearOptions, cajaMonthOptions, selectedOrderMonth, selectedOrderYear, orderMonthsWithSales, orderYearOptions, orderMonthOptions, selectedOrderRows, selectedSettlementRows, selectedExpenseRows, orderPage, settlementPage, expensePage, cajaPage, withdrawalPage, partnerIncomePage, partnerIncomeShare, summaryExpenses, totalCollected, avgTicket, summaryCash, summaryProfit, summaryCashFund, summaryPartnerFund, summaryExpenseTotal, summaryCashAvailable, summaryPartnerWithdrawals, summaryPartnerWithdrawn, summaryPartnerPending, summaryPartnerAvailable, statusRows, summaryPeriodLabel, lateOrders, criticalOrdersCount, warningOrdersCount, pendingSettlements, pendingSettlementsAmount, withdrawalsToPayAmount, withdrawalsWithoutDocument, withdrawalsRetained, expensesWithoutReceipt, isSuperAdmin, adminInsights, insightUrgente, consejoAdmin, totalGenerated, totalCommission, totalIvaAccumulated, paidTotal, paidNetProfit, paidIva, desglosePeriodo, selectedLiquidationPeriod, activeLiquidationPeriod, expenseTotal, totalCajaIncome, cashBalance, withdrawalPartnerBalances, allTimePartnerBalances, guardarDocumentoRecarga, verDocumentoRecarga, findActiveWithdrawalId, updateFilter, toggleSelection, toggleMassSelection, updatePage, updatePageSize, selectIncomeMonth, selectIncomeYear, selectCajaMonth, selectCajaYear, selectOrderMonth, selectOrderYear, openExpense, handleReceiptChange, saveExpense, saveOrder, getGroupDocument, openGroupDocument, openPartnerWithdrawalDocument, saveDocument, previewPaidDocument, closePaidDocumentPreview, showOrderDetail, showOrderHistory, showSettlementDetail, showWithdrawalDetail, socioPorNombre, tieneRetiroEnCurso, montoSugeridoPorMotivo, saldoDisponible, openWithdrawal, updateWithdrawalDraft, openSocioBanco, saveSocioBanco, saveWithdrawal, deleteExpense, exportExpensesCsv, includeImportedDates, importCsvFile, handleOrderImport, exportIssuedDocumentsCsv, exportCajaCsv,
+    variacionVentas, variacionGanancia, variacionCaja, abrirDesglose, isMobile, location, navigate, user, bancosBci, tipoCuentaOptions, orderImportRef, receiptInputRef, hydratedRef, pathSegments, lastSegment, activeView, selectedStatusFilter, setSelectedStatusFilter, updatedAtOrder, setUpdatedAtOrder, orders, setOrders, expenses, setExpenses, withdrawals, setWithdrawals, setImports, filters, setFilters, pagination, setPagination, selectedRows, setSelectedRows, statusHistory, setStatusHistory, settlementStatuses, setSettlementStatuses, liquidationTab, setLiquidationTab, searchParams, ordersTab, setOrdersTab, boletasOpen, setBoletasOpen, cajaExpenseTab, setCajaExpenseTab, cajaSourceFilter, setCajaSourceFilter, cajaQuery, setCajaQuery, criticalityFilter, setCriticalityFilter, docRecargaDraft, setDocRecargaDraft, docRecargaBusy, setDocRecargaBusy, docRecargaError, setDocRecargaError, selectedAdvertisingOrder, setSelectedAdvertisingOrder, partnerTab, setPartnerTab, partnerIncomeFilter, setPartnerIncomeFilter, selectedLiquidationSeller, setSelectedLiquidationSeller, selectedPaidPeriod, setSelectedPaidPeriod, selectedPaidPayment, setSelectedPaidPayment, paidDocumentsPayment, setPaidDocumentsPayment, paidDetailQuery, setPaidDetailQuery, paidDetailSeller, setPaidDetailSeller, issuedDocuments, setIssuedDocuments, expenseDraft, setExpenseDraft, orderDraft, setOrderDraft, withdrawalDraft, setWithdrawalDraft, withdrawalError, setWithdrawalError, socioBancoDraft, setSocioBancoDraft, socioBancoError, setSocioBancoError, documentDraft, setDocumentDraft, registeredDocumentPreview, setRegisteredDocumentPreview, docRetiroTienda, setDocRetiroTienda, issuedDocumentsMonth, setIssuedDocumentsMonth, issuedDocumentsBusy, setIssuedDocumentsBusy, paidDocumentPreview, setPaidDocumentPreview, receiptExpense, setReceiptExpense, receiptObjectUrl, setReceiptObjectUrl, receiptLoadError, setReceiptLoadError, reportOpen, setReportOpen, selectedDetailOrder, setSelectedDetailOrder, selectedDetailSettlement, setSelectedDetailSettlement, selectedHistoryOrderId, setSelectedHistoryOrderId, selectedOrderCriticality, setSelectedOrderCriticality, backendWorkspace, setBackendWorkspace, bootstrap, bootstrapLoading, bootstrapError, bootstrapErrorDetail, refetchBootstrap, adminWithdrawals, withdrawalsLoading, withdrawalsError, withdrawalsErrorDetail, refetchWithdrawals, paidPayments, paymentsError, refetchPayments, advertising, advertisingError, refetchAdvertising, boletasPendientes, boletasLoading, boletasError, boletasErrorDetail, refetchBoletas, ingresosPlanes, planesError, refetchPlanes, socios, sociosError, refetchSocios, queryErrors, paidPaymentDetails, settlements, filteredOrders, summaryOrders, filteredSettlements, filteredExpenses, cajaEntriesAll, cajaMetrics, filteredCajaEntries, activeWithdrawals, enLiquidationGroups, paidPeriods, activePaidPeriod, paidPaymentsForPeriod, paidRetiros, paidPeriodRetiroDetails, paidPeriodSettlements, filteredWithdrawals, periodPartnerSettlements, periodPartnerAds, periodPartnerPlans, partnerIncomesAll, partnerIncomeMetrics, filteredPartnerIncomes, selectedIncomeMonth, selectedIncomeYear, incomeMonthsWithSales, incomeYearOptions, incomeMonthOptions, selectedCajaMonth, selectedCajaYear, cajaMonthsWithSales, cajaYearOptions, cajaMonthOptions, selectedOrderMonth, selectedOrderYear, orderMonthsWithSales, orderYearOptions, orderMonthOptions, selectedOrderRows, selectedSettlementRows, selectedExpenseRows, orderPage, settlementPage, expensePage, cajaPage, withdrawalPage, partnerIncomePage, partnerIncomeShare, summaryExpenses, totalCollected, avgTicket, summaryCash, summaryProfit, summaryCashFund, summaryPartnerFund, summaryExpenseTotal, summaryCashAvailable, summaryPartnerWithdrawals, summaryPartnerWithdrawn, summaryPartnerPending, summaryPartnerAvailable, statusRows, summaryPeriodLabel, lateOrders, criticalOrdersCount, warningOrdersCount, pendingSettlements, pendingSettlementsAmount, withdrawalsToPayAmount, withdrawalsWithoutDocument, withdrawalsRetained, expensesWithoutReceipt, isSuperAdmin, adminInsights, insightUrgente, consejoAdmin, totalGenerated, totalCommission, totalIvaAccumulated, paidTotal, paidNetProfit, paidIva, desglosePeriodo, selectedLiquidationPeriod, activeLiquidationPeriod, expenseTotal, totalCajaIncome, cashBalance, withdrawalPartnerBalances, nombresSocios, saldoTotalSocio, guardarDocumentoRecarga, verDocumentoRecarga, findActiveWithdrawalId, updateFilter, toggleSelection, toggleMassSelection, updatePage, updatePageSize, selectIncomeMonth, selectIncomeYear, selectCajaMonth, selectCajaYear, selectOrderMonth, selectOrderYear, openExpense, handleReceiptChange, saveExpense, saveOrder, getGroupDocument, openGroupDocument, openPartnerWithdrawalDocument, saveDocument, previewPaidDocument, closePaidDocumentPreview, showOrderDetail, showOrderHistory, showSettlementDetail, showWithdrawalDetail, socioPorNombre, tieneRetiroEnCurso, montoSugeridoPorMotivo, saldoDisponible, openWithdrawal, updateWithdrawalDraft, openSocioBanco, saveSocioBanco, saveWithdrawal, deleteExpense, exportExpensesCsv, includeImportedDates, importCsvFile, handleOrderImport, exportIssuedDocumentsCsv, exportCajaCsv,
   };
 }
 

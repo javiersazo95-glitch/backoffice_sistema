@@ -1,7 +1,7 @@
 import MetricCard from '@/components/shared/MetricCard';
 import UiIcon from '@/components/shared/UiIcon';
 import FounderSellerName from '@/components/shared/FounderSellerName';
-import { PARTNERS } from '../constants';
+import { etiquetaSocio } from '../constants';
 import { formatDate, formatMonthName, formatMoney } from '../utils';
 import { etiquetaIngreso, rotuloVendedor } from '../cash';
 import { RecordCard, RecordList, EmptyState } from '@/components/mobile';
@@ -9,7 +9,7 @@ import { GananciaRecargaValue, SettlementMonto, TablePager } from './compartido'
 import { useFinanzas } from './FinanzasContext';
 
 export default function RetirosSociosAdmin() {
-  const { isMobile, activeView, pagination, setPagination, setSelectedAdvertisingOrder, partnerTab, setPartnerTab, partnerIncomeFilter, setPartnerIncomeFilter, partnerIncomeMetrics, filteredPartnerIncomes, selectedIncomeMonth, selectedIncomeYear, incomeYearOptions, incomeMonthOptions, withdrawalPage, partnerIncomePage, partnerIncomeShare, withdrawalPartnerBalances, updatePage, updatePageSize, selectIncomeMonth, selectIncomeYear, openPartnerWithdrawalDocument, showSettlementDetail, showWithdrawalDetail, socioPorNombre, tieneRetiroEnCurso, openWithdrawal, openSocioBanco } = useFinanzas();
+  const { isMobile, activeView, pagination, setPagination, setSelectedAdvertisingOrder, partnerTab, setPartnerTab, partnerIncomeFilter, setPartnerIncomeFilter, partnerIncomeMetrics, filteredPartnerIncomes, selectedIncomeMonth, selectedIncomeYear, incomeYearOptions, incomeMonthOptions, withdrawalPage, partnerIncomePage, partnerIncomeShare, withdrawalPartnerBalances, nombresSocios, saldoTotalSocio, updatePage, updatePageSize, selectIncomeMonth, selectIncomeYear, openPartnerWithdrawalDocument, showSettlementDetail, showWithdrawalDetail, socioPorNombre, tieneRetiroEnCurso, openWithdrawal, openSocioBanco } = useFinanzas();
   return (
     <>
       {activeView === 'retiros' && (
@@ -259,7 +259,7 @@ export default function RetirosSociosAdmin() {
         <>
           <div className="metric-grid compact withdrawal-metric-row">
             <MetricCard label="Disponible retiro" value={formatMoney(partnerIncomeShare)} tone="violet" description="30% de ganancia neta del periodo" iconName="wallet" />
-            {PARTNERS.map((partner, index) => {
+            {nombresSocios.map((partner, index) => {
               const socio = socioPorNombre(partner);
               return (
                 <article className="metric-card" key={partner}>
@@ -267,9 +267,9 @@ export default function RetirosSociosAdmin() {
                     <UiIcon name="wallet" />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <h3>{partner}</h3>
+                    <h3>{etiquetaSocio(partner)}</h3>
                     <strong>{formatMoney(withdrawalPartnerBalances[partner] ?? 0)}</strong>
-                    <p className="metric-description">Saldo real del socio</p>
+                    <p className="metric-description">Del periodo · en total puede retirar {formatMoney(Math.max(0, saldoTotalSocio(partner)))}</p>
                     <button
                       className="secondary-button"
                       type="button"
@@ -332,7 +332,7 @@ export default function RetirosSociosAdmin() {
       <RecordCard
         key={withdrawal.id}
         title={withdrawal.codigoRetiro || 'Retiro'}
-        subtitle={`${withdrawal.beneficiary} · ${formatDate(withdrawal.date)}`}
+        subtitle={`${etiquetaSocio(withdrawal.beneficiary)} · ${formatDate(withdrawal.date)}`}
         badge={<span className={`status-pill ${pagado ? 'tone-green' : 'tone-amber'}`}>{pagado ? 'Pagado' : 'Pendiente'}</span>}
         tone={partnerBalance < 0 ? 'danger' : 'default'}
         meta={[
@@ -373,7 +373,7 @@ export default function RetirosSociosAdmin() {
                       <td><strong>{withdrawal.codigoRetiro || '—'}</strong></td>
                       <td>{formatDate(withdrawal.date)}</td>
                       <td>Libre disposición socios</td>
-                      <td>{withdrawal.beneficiary}</td>
+                      <td>{etiquetaSocio(withdrawal.beneficiary)}</td>
                       <td>{withdrawal.reason}</td>
                       <td>{formatMoney(withdrawal.amount)}</td>
                       <td>{formatMoney(partnerBalance)}</td>

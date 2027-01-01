@@ -129,9 +129,9 @@ export default function DocumentoLiquidacionModal({
   const [guardando, setGuardando] = useState(false);
   const { disponible } = useFacturacion();
   const [borrador, setBorrador] = useState<Borrador>(() => ({
-    type: retiro.documentoLiquidacionTipo || (retiro.rut ? 'Factura' : 'Boleta'),
-    rut: retiro.documentoLiquidacionRut || retiro.rut || '',
-    razonSocial: retiro.documentoLiquidacionRazonSocial || retiro.razonSocial || '',
+    type: retiro.documentoLiquidacionTipo || (retiro.receptorRut || retiro.rut ? 'Factura' : 'Boleta'),
+    rut: retiro.documentoLiquidacionRut || retiro.receptorRut || retiro.rut || '',
+    razonSocial: retiro.documentoLiquidacionRazonSocial || retiro.receptorRazonSocial || retiro.nombreTienda || '',
     email: retiro.documentoLiquidacionEmail || retiro.email || '',
     detalle: retiro.documentoLiquidacionDetalle || '',
     iva: retiro.documentoLiquidacionIva != null ? String(Math.round(retiro.documentoLiquidacionIva)) : '',

@@ -2,7 +2,6 @@ import {
   RECEIPT_TYPES,
   MAX_RECEIPT_SIZE,
 } from './constants';
-import { PARTNERS } from './constants';
 import { toChileIso } from '@/utils/formatters';
 import type { Expense, Order, Settlement, SettlementStatus, Withdrawal } from './types';
 
@@ -189,9 +188,9 @@ export function getBarWidth(value: number, total: number): number {
   return Math.min(100, Math.max(6, getPercent(value, total)));
 }
 
-export function getPartnerBalances(withdrawals: Withdrawal[], partnerPool: number, start: string, end: string): Record<string, number> {
-  const partnerShare = Math.floor(partnerPool / PARTNERS.length);
-  return Object.fromEntries(PARTNERS.map((partner) => {
+export function getPartnerBalances(socios: string[], withdrawals: Withdrawal[], partnerPool: number, start: string, end: string): Record<string, number> {
+  const partnerShare = socios.length ? Math.floor(partnerPool / socios.length) : 0;
+  return Object.fromEntries(socios.map((partner) => {
     const withdrawn = withdrawals
       .filter((withdrawal) => withdrawal.type === 'partner' && withdrawal.beneficiary === partner && isWithinRange(withdrawal.date, start, end))
       .reduce((sum, withdrawal) => sum + Number(withdrawal.amount || 0), 0);

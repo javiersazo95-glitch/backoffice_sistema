@@ -3,7 +3,7 @@ import { formatOrderNumber, orderNumberSearchText } from '@/utils/orderNumber';
 import OrderHistoryTimeline from '../OrderHistoryTimeline';
 import UiIcon from '@/components/shared/UiIcon';
 import FounderSellerName from '@/components/shared/FounderSellerName';
-import { EXPENSE_CATEGORIES, ORDER_STATUS_OPTIONS, PARTNERS, WITHDRAWAL_REASON_ACCUMULATED, WITHDRAWAL_REASON_MONTHLY, WITHDRAWAL_REASON_OPTIONS } from '../constants';
+import { EXPENSE_CATEGORIES, ORDER_STATUS_OPTIONS, etiquetaSocio, WITHDRAWAL_REASON_ACCUMULATED, WITHDRAWAL_REASON_MONTHLY, WITHDRAWAL_REASON_OPTIONS } from '../constants';
 import type { OrderStatus } from '../types';
 import { formatDate, formatDateTime, formatDateTimeLocal, formatMoney, getExpenseTotal, normalizeText, slug } from '../utils';
 import DocumentoLiquidacionModal from '../pagos/DocumentoLiquidacionModal';
@@ -16,7 +16,7 @@ import { SettlementAdjustmentPills, LiquidationPreviewSummary, RetiroBoletaMonto
 import { useFinanzas } from './FinanzasContext';
 
 export default function ModalesFinanzas() {
-  const { bancosBci, tipoCuentaOptions, receiptInputRef, orders, filters, statusHistory, docRecargaDraft, setDocRecargaDraft, docRecargaBusy, docRecargaError, selectedAdvertisingOrder, setSelectedAdvertisingOrder, selectedLiquidationSeller, setSelectedLiquidationSeller, selectedPaidPayment, setSelectedPaidPayment, paidDocumentsPayment, setPaidDocumentsPayment, paidDetailQuery, setPaidDetailQuery, paidDetailSeller, setPaidDetailSeller, expenseDraft, setExpenseDraft, orderDraft, setOrderDraft, withdrawalDraft, setWithdrawalDraft, withdrawalError, setWithdrawalError, socioBancoDraft, setSocioBancoDraft, socioBancoError, setSocioBancoError, documentDraft, setDocumentDraft, registeredDocumentPreview, setRegisteredDocumentPreview, docRetiroTienda, setDocRetiroTienda, paidDocumentPreview, receiptExpense, setReceiptExpense, receiptObjectUrl, receiptLoadError, reportOpen, setReportOpen, selectedDetailOrder, setSelectedDetailOrder, selectedDetailSettlement, setSelectedDetailSettlement, selectedHistoryOrderId, setSelectedHistoryOrderId, selectedOrderCriticality, setSelectedOrderCriticality, refetchWithdrawals, advertising, paidPaymentDetails, filteredExpenses, selectedLiquidationPeriod, totalCajaIncome, guardarDocumentoRecarga, verDocumentoRecarga, handleReceiptChange, saveExpense, saveOrder, saveDocument, previewPaidDocument, closePaidDocumentPreview, showOrderHistory, socioPorNombre, tieneRetiroEnCurso, saldoDisponible, updateWithdrawalDraft, openSocioBanco, saveSocioBanco, saveWithdrawal, exportExpensesCsv } = useFinanzas();
+  const { nombresSocios, bancosBci, tipoCuentaOptions, receiptInputRef, orders, filters, statusHistory, docRecargaDraft, setDocRecargaDraft, docRecargaBusy, docRecargaError, selectedAdvertisingOrder, setSelectedAdvertisingOrder, selectedLiquidationSeller, setSelectedLiquidationSeller, selectedPaidPayment, setSelectedPaidPayment, paidDocumentsPayment, setPaidDocumentsPayment, paidDetailQuery, setPaidDetailQuery, paidDetailSeller, setPaidDetailSeller, expenseDraft, setExpenseDraft, orderDraft, setOrderDraft, withdrawalDraft, setWithdrawalDraft, withdrawalError, setWithdrawalError, socioBancoDraft, setSocioBancoDraft, socioBancoError, setSocioBancoError, documentDraft, setDocumentDraft, registeredDocumentPreview, setRegisteredDocumentPreview, docRetiroTienda, setDocRetiroTienda, paidDocumentPreview, receiptExpense, setReceiptExpense, receiptObjectUrl, receiptLoadError, reportOpen, setReportOpen, selectedDetailOrder, setSelectedDetailOrder, selectedDetailSettlement, setSelectedDetailSettlement, selectedHistoryOrderId, setSelectedHistoryOrderId, selectedOrderCriticality, setSelectedOrderCriticality, refetchWithdrawals, advertising, paidPaymentDetails, filteredExpenses, selectedLiquidationPeriod, totalCajaIncome, guardarDocumentoRecarga, verDocumentoRecarga, handleReceiptChange, saveExpense, saveOrder, saveDocument, previewPaidDocument, closePaidDocumentPreview, showOrderHistory, socioPorNombre, tieneRetiroEnCurso, saldoDisponible, updateWithdrawalDraft, openSocioBanco, saveSocioBanco, saveWithdrawal, exportExpensesCsv } = useFinanzas();
   return (
     <>
       {expenseDraft && (
@@ -76,7 +76,7 @@ export default function ModalesFinanzas() {
               <FieldLabel label="Fecha"><input className="input" type="date" value={withdrawalDraft.date} onChange={(event) => updateWithdrawalDraft({ date: event.target.value })} required /></FieldLabel>
               <FieldLabel label="Socio">
                 <select className="select" value={withdrawalDraft.beneficiary} onChange={(event) => updateWithdrawalDraft({ beneficiary: event.target.value })} required>
-                  {PARTNERS.map((partner) => <option key={partner}>{partner}</option>)}
+                  {nombresSocios.map((partner) => <option key={partner} value={partner}>{etiquetaSocio(partner)}</option>)}
                 </select>
               </FieldLabel>
               <FieldLabel label="Motivo">
@@ -114,7 +114,7 @@ export default function ModalesFinanzas() {
                   <div className="notice" style={{ margin: 0 }}>
                     <UiIcon name="bank" />
                     <span>
-                      <strong>Verifica los datos bancarios de {withdrawalDraft.beneficiary}:</strong><br />
+                      <strong>Verifica los datos bancarios de {etiquetaSocio(withdrawalDraft.beneficiary)}:</strong><br />
                       {socioSeleccionado.banco} · {socioSeleccionado.tipoCuenta} N° {socioSeleccionado.numeroCuenta}<br />
                       {socioSeleccionado.titular} · RUT {socioSeleccionado.rut}
                       {socioSeleccionado.email ? <> · {socioSeleccionado.email}</> : null}
@@ -133,7 +133,7 @@ export default function ModalesFinanzas() {
                   <div className="notice" style={{ margin: 0, borderColor: '#fecaca', background: '#fef2f2', color: '#b91c1c' }}>
                     <UiIcon name="alert" />
                     <span>
-                      {withdrawalDraft.beneficiary} no tiene datos bancarios registrados.{' '}
+                      {etiquetaSocio(withdrawalDraft.beneficiary)} no tiene datos bancarios registrados.{' '}
                       <button type="button" className="secondary-button" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => openSocioBanco(withdrawalDraft.beneficiary)}>
                         Registrarlos ahora
                       </button>
@@ -144,13 +144,13 @@ export default function ModalesFinanzas() {
 
               {!withdrawalError && retiroEnCurso && (
                 <div style={{ gridColumn: '1 / -1', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '10px 12px', color: '#b91c1c', fontSize: 13 }}>
-                  {withdrawalDraft.beneficiary} ya tiene una solicitud de retiro en curso. Debe esperar a que se procese antes de solicitar otra.
+                  {etiquetaSocio(withdrawalDraft.beneficiary)} ya tiene una solicitud de retiro en curso. Debe esperar a que se procese antes de solicitar otra.
                 </div>
               )}
 
               {(withdrawalError || excede) && (
                 <div style={{ gridColumn: '1 / -1', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '10px 12px', color: '#b91c1c', fontSize: 13 }}>
-                  {withdrawalError || `Fondos insuficientes: ${withdrawalDraft.beneficiary} tiene ${formatMoney(disponible)} disponibles.`}
+                  {withdrawalError || `Fondos insuficientes: ${etiquetaSocio(withdrawalDraft.beneficiary)} tiene ${formatMoney(disponible)} disponibles.`}
                 </div>
               )}
 
@@ -164,7 +164,7 @@ export default function ModalesFinanzas() {
       })()}
 
       {socioBancoDraft && (
-        <Modal title={`Datos bancarios de ${socioBancoDraft.nombre}`} onClose={() => { setSocioBancoDraft(null); setSocioBancoError(''); }}>
+        <Modal title={`Datos bancarios de ${etiquetaSocio(socioBancoDraft.nombre)}`} onClose={() => { setSocioBancoDraft(null); setSocioBancoError(''); }}>
           <form className="form-grid" onSubmit={saveSocioBanco}>
             <FieldLabel label="RUT">
               <input className="input" type="text" value={socioBancoDraft.rut} onChange={(event) => setSocioBancoDraft({ ...socioBancoDraft, rut: formatRut(event.target.value) })} placeholder="12.345.678-9" required />
@@ -257,7 +257,7 @@ export default function ModalesFinanzas() {
       {/* 14-oct: el borrador genérico quedó solo para el respaldo del retiro de un socio. */}
       {documentDraft && (
         <RespaldoSocioModal
-          socio={documentDraft.beneficiary ?? documentDraft.name}
+          socio={documentDraft.beneficiary ? etiquetaSocio(documentDraft.beneficiary) : documentDraft.name}
           codigo={documentDraft.orderId}
           monto={documentDraft.monto ?? null}
           fecha={documentDraft.fecha}

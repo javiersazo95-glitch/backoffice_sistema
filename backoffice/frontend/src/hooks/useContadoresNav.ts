@@ -21,7 +21,7 @@ export function useContadoresNav(): Record<string, number> {
   const confianza = area === 'confianza' && (esSuper || hasBackofficePermission(user, 'MEDIACION_CONFIANZA'));
   const admin = area === 'administracion' && (esSuper || hasBackofficePermission(user, 'ADMINISTRACION_CONTABLE'));
   const resumen = useDashboardSummary(confianza);
-  const boletas = useQuery({ queryKey: ['nav', 'boletas-pendientes'], queryFn: getBoletasPendientes, enabled: admin, staleTime: 60_000, retry: false });
+  const boletas = useQuery({ queryKey: ['boletas-pendientes'], queryFn: getBoletasPendientes, enabled: admin, staleTime: 60_000, retry: false });
 
   // Mismo criterio que la lista de Mediaciones (activas y sin cuenta bloqueada), para que el número del menú coincida con la página.
   const mediaciones = useQuery({

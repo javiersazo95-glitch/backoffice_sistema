@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import UiIcon from '@/components/shared/UiIcon';
 
 /**
@@ -27,7 +28,8 @@ export default function PpModal({
   className?: string;
 }) {
   const close = () => { if (!closeDisabled) onClose(); };
-  return (
+  // Fuera de la página: dentro, el fondo solo tapaba el contenido y dejaba el menú a la vista.
+  return createPortal(
     <div className="modal-backdrop pp-modal-backdrop" style={{ zIndex }} onClick={close} role="presentation">
       <div
         className={`modal-content pp-modal pp-modal-panel ${className}`.trim()}
@@ -48,6 +50,7 @@ export default function PpModal({
         </header>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
